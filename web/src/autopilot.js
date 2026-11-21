@@ -37,3 +37,10 @@ export function playHeadless(machine, { maxCycles = 4_000_000, targetScore = 1e9
   machine.run(1);
   return { events: machine.events.slice(), cycles: machine.cycle, score: machine.score };
 }
+
+// Any other cartridge: press Space every 40k cycles (a hard drop in Gate Stack) until game over.
+export function dropHeadless(machine, { maxCycles = 4_000_000 } = {}) {
+  while (machine.cycle < maxCycles) { machine.run(40000); if (machine.gameOver) break; machine.setKey(0x20); }
+  machine.run(20000);
+  return { events: machine.events.slice(), cycles: machine.cycle, score: machine.score };
+}

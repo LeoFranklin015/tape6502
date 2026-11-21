@@ -10,6 +10,7 @@ const log = (msg, cls = '') => { const el = $('log'); el.innerHTML += `<span cla
 
 const CARTS = {
   snake: { title: 'NAND Snake', hint: 'Arrow keys or WASD to steer. Space to start or restart.' },
+  stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
 };
 const loadCart = async (name) => (CARTS[name].bytes ||= new Uint8Array(await (await fetch(`assets/${name}.bin`)).arrayBuffer()));

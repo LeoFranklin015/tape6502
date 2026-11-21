@@ -12,7 +12,7 @@ A MOS 6502 (the CPU of the NES, Apple II and C64) built only from TapeOut NAND g
 ## Layout
 - `hw/` synthesis script (Yosys + ABC to NAND/DFF)
 - `tools/blif2tape.mjs` BLIF to TapeOut netlist bytes; `tools/tape2c.mjs` netlist to a C step function
-- `games/` cartridges in 6502 assembly (`console.inc` is the memory map): `snake.s` (NAND Snake), `rain.s` (Gate Rain)
+- `games/` cartridges in 6502 assembly (`console.inc` is the memory map): `snake.s` (NAND Snake), `rain.s` (Gate Rain), `stack.s` (Gate Stack, falling blocks; `node test/stack-bot.mjs` plays it with a greedy bot)
 - `tools/card.html` source of the share image `web/assets/card.png`
 - `web/` the console: `src/tapecpu.js` netlist simulator, `src/console.js` memory bus and replay, `src/chain.js` on-chain cycle check
 - `test/` native runners and the JS-vs-native cross-check
@@ -66,4 +66,4 @@ tools/fork-demo.sh                              # console (:8080) with demo wall
 Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
 
 ## Sharing and embeds
-`web/embed.html` is a compact player (`?cart=snake|rain`) sized for a 480x560 iframe. `index.html` carries Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.
+`web/embed.html` is a compact player (`?cart=snake|rain|stack`) sized for a 480x560 iframe. `index.html` carries Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.

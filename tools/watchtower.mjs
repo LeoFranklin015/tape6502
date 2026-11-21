@@ -5,7 +5,7 @@ import fs from 'fs';
 import http from 'http';
 import { ethers } from 'ethers';
 import { Console } from '../web/src/console.js';
-import { playHeadless } from '../web/src/autopilot.js';
+import { playHeadless, dropHeadless } from '../web/src/autopilot.js';
 import { Trace } from '../web/src/prover.js';
 
 const env = process.env;
@@ -22,6 +22,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const traces = new Map(); // claimId -> { honest, claimed? }
 const checked = new Set();
 const carts = new Map();
+const snakeCart = fs.readFileSync('games/build/snake.bin');
 
 async function cartOf(tid) {
   if (!carts.has(tid)) carts.set(tid, ethers.getBytes(await arcade.cartOf(tid)));
@@ -79,7 +80,8 @@ async function cheat() {
   const rc = await (await a.enter(tid)).wait();
   const { entryId, seed } = rc.logs.map((x) => a.interface.parseLog(x)).find((x) => x?.name === 'Entered').args;
   const cart = await cartOf(tid);
-  const game = playHeadless(new Console(chip, cart, Number(seed)), { targetScore: 2 });
+  const m = new Console(chip, cart, Number(seed));
+  const game = Buffer.from(cart).equals(snakeCart) ? playHeadless(m, { targetScore: 2 }) : dropHeadless(m);
   const fake = game.score + 40;
   const tamper = (c, mem) => { if (c === game.cycles) { mem[0xf8] = fake & 255; mem[0xf9] = fake >> 8; } return mem; };
   const claimed = new Trace(chip, cart, Number(seed), game.events, { tamper });
