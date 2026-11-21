@@ -1,11 +1,11 @@
 // The Tape6502 Pocket: a CSS 3D handheld whose screen and back window are fed live by the gate-level CPU.
 import { drawVDP, VDP } from './vdp.js';
 import { decodeNetlist } from './tapecpu.js';
+import { keypad } from './input.js';
 
 export const TITLES = { fight: 'NAND Fighter', volley: 'Gate Volley', tanks: 'Gate Tanks', breaker: 'Gate Breaker', invaders: 'Gate Invaders', maze: 'Gate Chase', stack: 'Gate Stack', snake: 'Snake', rain: 'Gate Rain', template: 'Gem Dash' };
 const PALETTE = ['#000000', '#ffffff', '#e04848', '#70e0e0', '#c040c0', '#40b040', '#3030c0', '#e0e040', '#d08030', '#805000', '#ff7070', '#505050', '#808080', '#9cff8c', '#7070ff', '#b0b0b0'];
 const RGB = PALETTE.map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)));
-const KEYMAP = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd', W: 'w', A: 'a', S: 's', D: 'd', ' ': ' ' };
 export const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + ' B' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : n.toLocaleString('en-US');
 
 const shell = `
@@ -49,7 +49,7 @@ export function mountPocket(root, { onFrame } = {}) {
   w.onmessage = ({ data }) => {
     mem.set(data.mem, 0x200);
     if (data.cart !== cart) { cart = data.cart; q('[data-title]').textContent = TITLES[cart]; }
-    if (mem[VDP.MODE] === 1) { g.imageSmoothingEnabled = true; drawVDP(g, mem, data.score, data.over); }
+    if (mem[VDP.MODE] >= 1 && mem[VDP.MODE] <= 3) { g.imageSmoothingEnabled = true; drawVDP(g, mem, data.score, data.over); }
     else {
       for (let k = 0; k < 1024; k++) { img.data.set(RGB[mem[0x200 + k] & 15], k * 4); img.data[k * 4 + 3] = 255; }
       sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, 256, 256);
@@ -81,11 +81,7 @@ export function mountPocket(root, { onFrame } = {}) {
     else if (b.dataset.act === 'start' || b.dataset.screen !== undefined) playing ? press(' ') : start();
     else if (b.dataset.act === 'select') { send({ type: 'select' }); if (playing) setTimeout(() => send({ type: 'key', k: 32 }), 60); }
   });
-  addEventListener('keydown', (e) => {
-    if (!playing || e.target.closest?.('input,textarea')) return;
-    if (e.key === 'Escape') { send({ type: 'demo' }); return setMode(false); }
-    const k = KEYMAP[e.key]; if (!k) return;
-    e.preventDefault(); send({ type: 'key', k: k.charCodeAt(0) });
-  });
+  addEventListener('keydown', (e) => { if (playing && e.key === 'Escape') { send({ type: 'demo' }); setMode(false); } });
+  keypad({ send: (k) => send({ type: 'key', k: k.charCodeAt(0) }), allow: () => playing, cart: () => cart });
   return { play: (name) => { send({ type: 'play', cart: Object.keys(TITLES).indexOf(name) }); setMode(true); }, get cart() { return cart; } };
 }

@@ -1,6 +1,7 @@
 ; Gate Tanks: an original tank duel for the Tape6502 console, in the spirit of the classic two-tank arena games.
 ; You drive the green tank; the chip drives the red one. W/A/S/D (or the D-pad) turn and move, Space fires.
 ; Hit the enemy to score. First to 9 hits wins. Score: 10 per hit, 50 for winning. Space restarts.
+; Two players: player 2's keys (i/j/k/l drive, o fires) take over the red tank. 2-player matches are not scored.
 .include "console.inc"
 
 LASTPR  = $16
@@ -33,6 +34,7 @@ ADY     = $4B
 BLK     = $4C
 TMP     = $4D
 ATMP    = $4F
+TWO     = $50           ; 1 once player 2 has joined
 
 WIN     = 9
 C_WALL  = 11
@@ -105,22 +107,37 @@ over:   lda PRESSES
         sta LASTPR
         lda KEY
         cmp #' '
+        beq :+
+        cmp #'o'
         bne over
-        jmp newgame
+:       jmp newgame
 
-input:  lda #0
-        sta WHO
+input:  ldx #0
         lda KEY
+        cmp #'o'
+        bne :+
+        inx
+        jsr join
+        lda #' '
+:       stx WHO
         cmp #' '
         bne :+
         jmp fire
-:       ldx #3
+:       ldx #7
 @find:  cmp keys,x
         beq @go
         dex
         bpl @find
         rts
-@go:    txa
+@go:    cpx #4
+        bcc @p1
+        lda #1
+        sta WHO
+        jsr join
+        txa
+        and #3
+        jmp move
+@p1:    txa
         jmp move
 
 ; fresh arena, tanks back at their bases
@@ -424,7 +441,10 @@ bstep:  ldx WHO
 @next:  jmp round
 
 ; the chip lines up with you on a row or column, turns and fires; one move in eight is random
-ai:     lda #1
+ai:     lda TWO
+        beq :+
+        rts
+:       lda #1
         sta WHO
         jsr rand
         and #7
@@ -504,7 +524,17 @@ hdir:   lda #3
         lda #1
 :       rts
 
+; player 2 is in: the chip stops driving and the match is no longer scored. X is kept.
+join:   lda #1
+        sta TWO
+        lda #0
+        sta SCORELO
+        sta SCOREHI
+        rts
+
 addscore:
+        ldx TWO
+        bne :+
         clc
         adc SCORELO
         sta SCORELO
@@ -561,7 +591,7 @@ rand:   lsr RNG+1
 :       lda RNG
         rts
 
-keys:   .byte 'w', 'a', 's', 'd'
+keys:   .byte 'w', 'a', 's', 'd', 'i', 'j', 'k', 'l'
 dxt:    .byte 0, $FF, 0, 1
 dyt:    .byte $FF, 0, 1, 0
 barx:   .byte 1, 0, 1, 2

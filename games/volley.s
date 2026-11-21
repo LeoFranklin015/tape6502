@@ -1,6 +1,7 @@
 ; Gate Volley: an original paddle duel for the Tape6502 console, in the spirit of the first arcade tennis games.
 ; You are the left paddle and the chip plays the right one. W/S (or up/down) move. First to 7 points wins.
 ; Score: 10 per point you win, 1 per return, 50 for winning the match. Space restarts.
+; Two players: player 2's up/down keys (i/k) take over the right paddle from the chip. 2-player matches are not scored.
 .include "console.inc"
 
 PY      = $10           ; your paddle, top row
@@ -32,6 +33,7 @@ DBITS   = $2B
 RNG     = $2C           ; 2 bytes
 PR      = $2E
 CRATE   = $2F           ; chip paddle speed
+TWO     = $30           ; 1 once player 2 has joined
 
 PH      = 6
 LCOL    = 1
@@ -113,8 +115,10 @@ over:   lda PRESSES
         sta LASTPR
         lda KEY
         cmp #' '
+        beq :+
+        cmp #'o'
         bne over
-        jmp newgame
+:       jmp newgame
 
 ; two rows per press
 input:  lda KEY
@@ -122,7 +126,36 @@ input:  lda KEY
         beq @up
         cmp #'s'
         beq @down
+        cmp #'i'
+        beq @p2
+        cmp #'k'
+        beq @p2
         rts
+@p2:    ldx #1
+        stx TWO
+        pha
+        lda #0                  ; 2-player matches are not scored
+        sta SCORELO
+        sta SCOREHI
+        lda #0
+        jsr drawc
+        pla
+        ldx #$FE
+        cmp #'i'
+        beq :+
+        ldx #2
+:       txa
+        clc
+        adc CY
+        cmp #FTOP
+        bcs :+
+        lda #FTOP
+:       cmp #FBOT-PH+2
+        bcc :+
+        lda #FBOT-PH+1
+:       sta CY
+        lda #C_PAD
+        jmp drawc
 @up:    lda #0
         jsr drawp
         lda PY
@@ -146,7 +179,9 @@ input:  lda KEY
         jmp drawp
 
 ; the chip follows the ball while it comes towards it and drifts back to the middle otherwise
-chip:   lda CACC
+chip:   lda TWO
+        bne @done
+        lda CACC
         clc
         adc CRATE
         sta CACC
@@ -409,6 +444,8 @@ digit:  sta DTMP
         rts
 
 addscore:
+        ldx TWO
+        bne :+
         clc
         adc SCORELO
         sta SCORELO

@@ -138,3 +138,6 @@ td{border-top:1px solid var(--border)}.board tbody tr:first-child td{color:var(-
 #prize,#ends{font-size:17px;white-space:nowrap}
 
 .start:hover,.actions button:hover:not(:disabled),.sb button:hover,.form button:hover,.bar button.primary:hover{color:var(--accent-fg)}
+.two-p{justify-self:start;margin:10px 0 0;padding:8px 14px;border:1px solid var(--line,#2a2433);border-radius:999px;background:transparent;color:inherit;font:600 .8rem/1 var(--mono,monospace);letter-spacing:.06em;cursor:pointer}
+.two-p[aria-pressed="true"]{background:var(--gold,#c9a227);border-color:var(--gold,#c9a227);color:#1b1720}
+.two-p[hidden]{display:none}

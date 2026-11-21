@@ -5,6 +5,7 @@ import { connectWallet } from './wallet.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
 import { StorePanel } from './store.js';
 import { assemble } from './asm.js';
+import { keypad, TWO_PLAYER, twoPlayer, setTwoPlayer, onTwoPlayer } from './input.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id) || document.createElement('div');
@@ -13,14 +14,14 @@ const log = (msg, cls = '') => { const el = $('log'); el.innerHTML += `<span cla
 
 const CARTS = {
   snake: { title: 'NAND Snake', hint: 'Arrow keys or WASD to steer. Space to start or restart.' },
-  fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.' },
+  fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.', two: '2 players: P1 A/D move, W jump, Space punch, S kick. P2 arrows move and jump, Enter punches, down kicks. 2-player matches are not scored.' },
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
   breaker: { title: 'Gate Breaker', hint: 'Left/right (A/D) move the paddle. Break every brick; higher rows score more. Three balls. Space restarts.' },
   invaders: { title: 'Gate Invaders', hint: 'Left/right (A/D) move, Space fires. Shoot the swarm before it lands; top rows score more. Space restarts.' },
   maze: { title: 'Gate Chase', hint: 'Arrows/WASD steer. Eat every dot; green chips let you catch the glitches for 10 points. Space restarts.' },
-  volley: { title: 'Gate Volley', hint: 'Up/down (W/S) move your paddle on the left; the chip plays the right. First to 7 points. Space restarts.' },
-  tanks: { title: 'Gate Tanks', hint: 'WASD/arrows turn and drive, Space fires. Hit the chip\'s red tank 9 times before it hits you. Space restarts.' },
+  volley: { title: 'Gate Volley', hint: 'Up/down (W/S) move your paddle on the left; the chip plays the right. First to 7 points. Space restarts.', two: '2 players: P1 W/S on the left, P2 up/down arrows on the right. First to 7. 2-player matches are not scored.' },
+  tanks: { title: 'Gate Tanks', hint: 'WASD/arrows turn and drive, Space fires. Hit the chip\'s red tank 9 times before it hits you. Space restarts.', two: '2 players: P1 WASD + Space (green), P2 arrows + Enter (red). First to 9 hits. 2-player matches are not scored.' },
   template: { title: 'Gem Dash', hint: 'Arrows/WASD move. Grab gems before the timer runs out. Space restarts. This is the dev kit starter cartridge.' },
 };
 const MAX_CART = 0xF600 - 0x100;
@@ -54,7 +55,7 @@ let running = false, held = 0, last = performance.now(), lastCycles = 0, ended =
 const CLOCK_KHZ = 150; // fixed console clock: the same speed on every device, and what the contract's real-time limit assumes
 
 function draw() {
-  const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] === 1, size = sprites ? SIZE : 32;
+  const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] >= 1 && m[VDP.MODE] <= 3, size = sprites ? SIZE : 32;
   if (cv.width !== size) { cv.width = cv.height = size; cv.style.imageRendering = sprites ? 'auto' : ''; }
   if (sprites) drawVDP(ctx, m, machine.score, machine.gameOver);
   else {
@@ -71,7 +72,7 @@ function frame() {
     const t0 = performance.now();
     const due = Math.min(Math.round((t0 - lastTick) * CLOCK_KHZ), CLOCK_KHZ * 50);
     lastTick = t0;
-    for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) machine.run(500);
+    for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) { machine.pump(); machine.run(500); }
     if (machine.gameOver && !ended) { ended = true; if (arcade?.entry) { running = false; arcade.gameOver(machine); } $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>${arcade?.entry ? "Submit your score on the right" : "Press Space or tap Start to play again"}</div>`; $('overlay').classList.remove('hidden'); $('share').hidden = false; log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
     if (!machine.gameOver && ended) { ended = false; $('overlay').classList.add('hidden'); $('share').hidden = true; }
   }
@@ -83,11 +84,14 @@ function frame() {
 }
 
 function press(k) {
-  if (k === ' ' && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
-  machine.setKey(k.charCodeAt(0));
+  if ((k === ' ' || k === 'o') && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
+  machine.queueKey(k.charCodeAt(0));
 }
-const KEYS = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd', ' ': ' ' };
-addEventListener('keydown', (e) => { const k = KEYS[e.key]; if (k) { e.preventDefault(); press(k); } });
+keypad({ send: press, cart: () => cartName });
+const syncTwo = () => { const ok = TWO_PLAYER.has(cartName); $('twoP').hidden = !ok; $('twoP').setAttribute('aria-pressed', String(ok && twoPlayer())); $('twoP').textContent = twoPlayer() ? '2 players' : '1 player'; $('hint').textContent = (ok && twoPlayer() && cartMeta.two) || cartMeta.hint || LOCAL_HINT; };
+$('twoP').addEventListener('click', () => setTwoPlayer(!twoPlayer()));
+onTwoPlayer(syncTwo);
+syncTwo();
 document.querySelectorAll('.dpad button').forEach((b) => b.addEventListener('pointerdown', () => press(b.dataset.k)));
 $('start').addEventListener('click', () => press(' '));
 let touch = null;
@@ -104,6 +108,7 @@ function useCart(name, bytes, s = seed(), meta = CARTS[name] || { title: 'Tourna
   $('hint').textContent = meta.hint || LOCAL_HINT; $('share').hidden = true;
   $('loaded').textContent = CARTS[name] && name !== 'local' ? '' : `Inserted: ${meta.title} (${bytes.length} bytes)`;
   $('overlay').innerHTML = `<div>${escHtml(meta.title)}<br>Press Space or tap Start</div>`; $('overlay').classList.remove('hidden');
+  syncTwo();
 }
 const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let cartMeta = CARTS[cartName];

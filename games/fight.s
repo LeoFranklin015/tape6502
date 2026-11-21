@@ -1,5 +1,7 @@
 ; NAND Fighter for the Tape6502 console: you (left) against a computer fighter that gets sharper every round.
 ; A/D move (moving back blocks), W jumps, Space punches, S kicks. Space restarts after a knockout.
+; Two players: player 2's keys (i/j/k/l move, o punch, p or k kick) take over the computer fighter for a best-of-three
+; match. 2-player matches are not scored.
 .include "console.inc"
 
 
@@ -40,6 +42,11 @@ CH      = $3E           ; 2 bytes
 bp      = $40           ; 2 bytes
 row     = $42
 cnt     = $43
+k1      = $44           ; latest press per player, 0 = none
+k2      = $45
+TWO     = $46           ; 1 once player 2 has joined
+WINS    = $47           ; 2 bytes, 2-player rounds won
+act     = $49
 
 .segment "CODE"
 reset:
@@ -58,6 +65,10 @@ newgame:
         sta SCOREHI
         sta GAMEOVR
         sta lvl
+        sta k1
+        sta k2
+        sta WINS
+        sta WINS+1
         lda #$FF
         sta OP
         sta OP+1
@@ -69,6 +80,9 @@ newgame:
         lda FRAME
         sta lastfr
 main:
+        lda GAMEOVR
+        bne dead
+        jsr latch
         lda FRAME
         sec
         sbc lastfr
@@ -89,8 +103,31 @@ dead:
         sta tmp
         lda KEY
         cmp #' '
+        beq :+
+        cmp #'o'
         bne @w
-        jmp newgame
+:       jmp newgame
+
+; read each press as it arrives and keep the latest one per player until the next tick
+latch:  lda PRESSES
+        cmp lastpr
+        beq @r
+        sta lastpr
+        lda KEY
+        ldx #5
+:       cmp p2keys,x
+        beq @p2
+        dex
+        bpl :-
+        sta k1
+@r:     rts
+@p2:    sta k2
+        lda #1                  ; player 2 is in: the computer stops and the match is no longer scored
+        sta TWO
+        lda #0
+        sta SCORELO
+        sta SCOREHI
+        rts
 
 tick:
         lda phase
@@ -111,7 +148,12 @@ tick:
         sta phase
 @r:     rts
 @fight: jsr input
+        lda TWO
+        bne :+
         jsr ai
+        jmp @upd
+:       jsr input2
+@upd:
         ldx #0
         jsr upd
         ldx #1
@@ -140,13 +182,15 @@ newround:
         sta BLK+1
         lda #12
         sta HP+1
+        lda TWO                 ; 2 players: both start every round at full health
+        bne @full
         lda HP                  ; the player gets 4 health back each round
         clc
         adc #4
         cmp #13
-        bcc :+
-        lda #12
-:       sta HP
+        bcc @hp
+@full:  lda #12
+@hp:    sta HP
         lda #1
         sta hud
         sta aic
@@ -156,56 +200,85 @@ newround:
         sta ptm
         jmp draw
 
-input:
-        lda PRESSES
-        cmp lastpr
-        beq @r
-        sta lastpr
-        lda phase
+; player 1's latest key, as an action for fighter 0
+input:  lda k1
+        ldx #0
+        stx k1
+        ldy #4
+:       cmp p1keys,y
+        beq @go
+        dey
+        bpl :-
+        rts
+@go:    jmp move
+input2: lda k2
+        ldx #0
+        stx k2
+        ldx #1
+        ldy #5
+:       cmp p2keys,y
+        beq @go
+        dey
+        bpl :-
+        rts
+@go:    lda p2act,y
+        tay
+; Y = action (0 back, 1 forward, 2 jump, 3 punch, 4 kick) for fighter X
+move:   lda phase
         bne @r
-        lda ACT
+        lda ACT,x
         bne @r
-        lda KEY
-        cmp #'a'
+        tya
+        bne @fwd
+        txa                     ; back: away from the other fighter, and block
         bne :+
         lda XS
         cmp #2
         bcc @bk
         dec XS
         dec XS
+        jmp @bk
+:       lda XS+1
+        cmp #20
+        bcs @bk
+        inc XS+1
+        inc XS+1
 @bk:    lda #6
-        sta BLK
+        sta BLK,x
         rts
-:       cmp #'d'
-        bne :+
+@fwd:   cpy #1
+        bne @jmp
         lda XS+1
         sec
         sbc XS
         cmp #8
         bcc @r
+        txa
+        bne :+
         inc XS
         inc XS
         rts
-:       cmp #'w'
-        bne :+
-        lda JT
+:       dec XS+1
+        dec XS+1
+        rts
+@jmp:   cpy #2
+        bne @hit
+        lda JT,x
         bne @r
         lda #1
-        sta JT
+        sta JT,x
         rts
-:       cmp #' '
-        bne :+
+@hit:   cpy #3
+        bne @kick
         lda #1
-        sta ACT
+        sta ACT,x
         lda #5
-        sta TM
+        sta TM,x
         rts
-:       cmp #'s'
-        bne @r
-        lda #2
-        sta ACT
+@kick:  lda #2
+        sta ACT,x
         lda #8
-        sta TM
+        sta TM,x
 @r:     rts
 
 ; computer fighter: reacts to attacks by blocking, closes in, then mixes punches, kicks, retreats and jumps
@@ -418,9 +491,12 @@ kocheck:
         bne @p
         lda #4
         sta ACT+1
-        lda #1
+        ldx #0
+        jsr round2
         sta phase
         jsr @frz
+        lda TWO
+        bne @r
         lda HP                  ; round won: 10 + 2 per health point left
         asl
         clc
@@ -435,8 +511,12 @@ kocheck:
         bne @r
         lda #4
         sta ACT
+        ldx #1
+        jsr round2
+        ldy TWO
+        bne :+
         lda #2
-        sta phase
+:       sta phase
 @frz:   lda #0
         sta JT
         sta JT+1
@@ -444,10 +524,24 @@ kocheck:
         sta ptm
 @r:     rts
 
+; X = round winner. Returns the next phase: 1 another round, 2 match over (always 1 for player 1 against the chip)
+round2: lda TWO
+        beq @one
+        inc WINS,x
+        lda WINS,x
+        cmp #2
+        bcc @one
+        lda #2
+        rts
+@one:   lda #1
+        rts
+
 ; hand the scene to the display chip: two sprites, health, round and banner
 draw:
         lda #1
         sta VMODE
+        lda TWO
+        sta VSCENE
         lda HP
         sta VHP
         lda HP+1
@@ -514,4 +608,7 @@ rand:   lda rng
 
 AIDLY:  .byte 5, 4, 3, 3, 2, 1          ; computer thinks every N ticks, by round
 AIBLK:  .byte 50, 90, 120, 150, 180, 210 ; chance (of 256) to block an attack, by round
+p1keys: .byte 'a', 'd', 'w', ' ', 's'
+p2keys: .byte 'l', 'j', 'i', 'o', 'k', 'p'
+p2act:  .byte 0, 1, 2, 3, 4, 4
 JUMPY:  .byte 0, 2, 3, 4, 5, 5, 4, 3, 2, 1

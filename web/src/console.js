@@ -5,6 +5,7 @@ import { TapeCPU, decodeNetlist } from './tapecpu.js';
 export const MAP = { SEED: 0xf0, SCORELO: 0xf8, SCOREHI: 0xf9, GAMEOVR: 0xfa, FRAME: 0xfd, KEY: 0xff, PRESSES: 0xfe, SCREEN: 0x0200, CART: 0x0900 };
 export const RESET_CYCLES = 4;
 export const FRAME_SHIFT = 12;
+export const KEY_GAP = 2500;
 
 // inputs: reset, DI[0..7], IRQ, NMI, RDY.  outputs: AB[0..15], DO[0..7], WE
 export class Console {
@@ -27,13 +28,20 @@ export class Console {
     this.key = 0;
     this.presses = 0;
     this.events = [];
+    this.pending = [];
+    this.lastKeyAt = -KEY_GAP;
     this.lastBus = null;
   }
   setKey(k) {
     this.key = k;
     this.presses = (this.presses + 1) & 0xff;
     this.events.push([this.cycle, k]);
+    this.lastKeyAt = this.cycle;
   }
+  // Live play: presses are queued and applied at least KEY_GAP cycles apart so the cartridge sees every one,
+  // even when two players press in the same instant. Replays use the recorded cycles, so this changes nothing on chain.
+  queueKey(k) { if (this.pending.length < 8) this.pending.push(k); }
+  pump() { if (this.pending.length && this.cycle - this.lastKeyAt >= KEY_GAP) this.setKey(this.pending.shift()); }
   snapshot() {
     return { st: this.cpu.st.slice(), mem: this.mem.slice(), cycle: this.cycle, di: this.di, key: this.key, presses: this.presses };
   }

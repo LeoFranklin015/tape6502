@@ -29,5 +29,5 @@ while (m.cycle < total) {
 }
 const pal = ' .r#%G=*o~R:+@-^';
 for (let y = 0; y < 32; y++) { let s = ''; for (let x = 0; x < 32; x++) s += pal[m.mem[0x200 + y * 32 + x] & 15]; console.log(s.replace(/\s+$/, '') || '.'); }
-if (m.mem[0x600] === 1) console.log('display chip:', Array.from(m.mem.slice(0x600, 0x610), (v) => v.toString(16).padStart(2, '0')).join(' '));
+if (m.mem[0x600] >= 1 && m.mem[0x600] <= 3) console.log('display chip:', Array.from(m.mem.slice(0x600, 0x610), (v) => v.toString(16).padStart(2, '0')).join(' '));
 console.log(`cartridge ${cart.length} bytes · ${m.cycle.toLocaleString()} cycles · score ${m.score} · game over ${m.gameOver}`);

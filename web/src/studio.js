@@ -2,6 +2,7 @@
 import { Console } from './console.js';
 import { assemble } from './asm.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
+import { keypad } from './input.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id);
@@ -60,7 +61,7 @@ $('toConsole').addEventListener('click', () => {
 
 function draw() {
   if (!machine) return;
-  const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] === 1, size = sprites ? SIZE : 32;
+  const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] >= 1 && m[VDP.MODE] <= 3, size = sprites ? SIZE : 32;
   if (cv.width !== size) { cv.width = cv.height = size; cv.style.imageRendering = sprites ? 'auto' : ''; }
   if (sprites) drawVDP(ctx, m, machine.score, machine.gameOver);
   else { for (let k = 0; k < 1024; k++) { img.data.set(rgb[m[0x200 + k] & 15], k * 4); img.data[k * 4 + 3] = 255; } ctx.putImageData(img, 0, 0); }
@@ -70,14 +71,13 @@ function frame() {
   if (running && machine) {
     const t0 = performance.now(), due = Math.min(Math.round((t0 - lastTick) * CLOCK_KHZ), CLOCK_KHZ * 50);
     lastTick = t0;
-    for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) machine.run(500);
+    for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) { machine.pump(); machine.run(500); }
   }
   const now = performance.now();
   if (now - last > 500 && machine) { $('clock').textContent = `${Math.round((machine.cycle - lastCycles) / (now - last))} kHz`; last = now; lastCycles = machine.cycle; }
   draw(); requestAnimationFrame(frame);
 }
-const KEYS = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd', ' ': ' ' };
-addEventListener('keydown', (e) => { if (e.target === src) return; const k = KEYS[e.key]; if (k && machine) { e.preventDefault(); machine.setKey(k.charCodeAt(0)); } });
+keypad({ send: (k) => machine?.queueKey(k.charCodeAt(0)), allow: (e) => e.target !== src });
 document.querySelectorAll('.dpad button').forEach((b) => b.addEventListener('pointerdown', () => machine?.setKey(b.dataset.k.charCodeAt(0))));
 $('start').addEventListener('click', () => machine?.setKey(32));
 $('screen').tabIndex = 0;

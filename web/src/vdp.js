@@ -119,6 +119,8 @@ function text(g, s, y, size, top = '#fff27a', bottom = '#ff7a1a') {
 }
 
 export function drawVDP(g, mem, score = 0, over = false) {
+  if (mem[VDP.MODE] === 2) return drawBoard(g, mem, score, over);
+  if (mem[VDP.MODE] === 3) return drawPlatform(g, mem, score, over);
   bg ||= background();
   state.t++;
   const spr = [0, 1].map((k) => { const o = VDP.SPR + 4 * k; return { pose: mem[o], x: mem[o + 1], lift: mem[o + 2], tm: mem[o + 3] }; });
@@ -160,12 +162,211 @@ export function drawVDP(g, mem, score = 0, over = false) {
     const gr = g.createLinearGradient(0, y, 0, y + 12); gr.addColorStop(0, f > 0.3 ? '#ffe45c' : '#ff6b5c'); gr.addColorStop(1, f > 0.3 ? '#ff9a1a' : '#c41f2f');
     g.fillStyle = gr; k ? g.fillRect(x + w * (1 - f), y, w * f, 12) : g.fillRect(x, y, w * f, 12);
     g.font = "bold 10px monospace"; g.textBaseline = 'top'; g.textAlign = k ? 'right' : 'left'; g.fillStyle = '#fff';
-    g.fillText(k ? `${FIGHTERS[1].name} LV${mem[VDP.ROUND]}` : FIGHTERS[0].name, k ? x + w : x, y + 17);
+    const two = mem[VDP.SCENE] & 1;
+    g.fillText(two ? `P${k + 1} ${FIGHTERS[k].name}` : k ? `${FIGHTERS[1].name} LV${mem[VDP.ROUND]}` : FIGHTERS[0].name, k ? x + w : x, y + 17);
   };
   bar(0); bar(1);
   g.fillStyle = '#0b0614'; g.fillRect(114, 6, 28, 22); g.strokeStyle = '#ffe45c'; g.lineWidth = 1; g.strokeRect(114.5, 6.5, 27, 21);
   g.font = 'bold 13px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe45c'; g.fillText(`R${mem[VDP.ROUND]}`, 128, 18);
-  g.font = 'bold 9px monospace'; g.fillStyle = '#ffd1ec'; g.fillText(`SCORE ${score}`, 128, 36);
+  g.font = 'bold 9px monospace'; g.fillStyle = '#ffd1ec'; g.fillText(mem[VDP.SCENE] & 1 ? '2 PLAYERS' : `SCORE ${score}`, 128, 36);
   const banner = over ? 'GAME OVER' : ['', `ROUND ${mem[VDP.ROUND]}`, 'FIGHT!', 'K.O.'][mem[VDP.TEXT]] || '';
   if (banner) text(g, banner, 98, banner === 'K.O.' ? 60 : 40, ...(banner === 'GAME OVER' ? ['#ffffff', '#ff4d6d'] : []));
+}
+
+// Board mode (MODE 2): the 6502 keeps a board at $0610 (8 cells per row) and the game state below; the chip draws it.
+export const BOARD = { GAME: 0x601, CUR: 0x602, TURN: 0x603, STAT: 0x604, TWO: 0x605, TALLY: 0x606, LAST: 0x608, LEVEL: 0x609, WIN: 0x60a, CELLS: 0x610 };
+const DISC = [null, ['#ff6b81', '#c2183a'], ['#ffe066', '#d99a00']];
+const bstate = { cells: new Uint8Array(64), drop: -1, t0: 0, flips: new Map() };
+
+function disc(g, x, y, r, who, alpha = 1) {
+  const [hi, lo] = DISC[who];
+  g.globalAlpha = alpha;
+  const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  gr.addColorStop(0, hi); gr.addColorStop(1, lo);
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r * 0.68, 0, 7); g.stroke();
+  g.globalAlpha = 1;
+}
+
+function label(g, s, x, y, size, color, align = 'center') {
+  g.font = `800 ${size}px 'Archivo', 'Arial Black', sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+  g.fillStyle = color; g.fillText(s, x, y);
+}
+
+function drawBoard(g, mem, score, over) {
+  const t = ++state.t, game = mem[BOARD.GAME], stat = mem[BOARD.STAT], two = mem[BOARD.TWO], turn = mem[BOARD.TURN];
+  const four = game === 0, cols = four ? 7 : 8, rows = four ? 6 : 8, cell = four ? 30 : 26;
+  const bw = cols * cell, bh = rows * cell, ox = (256 - bw) / 2, oy = four ? 58 : 40;
+  const bgr = g.createLinearGradient(0, 0, 0, 256); bgr.addColorStop(0, '#16112a'); bgr.addColorStop(1, '#0a0814');
+  g.fillStyle = bgr; g.fillRect(0, 0, 256, 256);
+  const name = four ? 'GATE FOUR' : 'GATE REVERSI', p2 = two ? 'P2' : 'CHIP';
+  if (stat === 4) {
+    text(g, name, 70, 30);
+    ['1 PLAYER  VS CHIP', '2 PLAYERS'].forEach((s, i) => {
+      const y = 128 + i * 32, on = i === two;
+      g.fillStyle = on ? '#ffe066' : 'rgba(255,255,255,0.08)'; g.fillRect(48, y - 12, 160, 24);
+      label(g, s, 128, y + 1, 12, on ? '#16112a' : '#d8d2ea');
+    });
+    if (t % 60 < 40) label(g, 'W/S CHOOSE   SPACE START', 128, 214, 10, '#a99fc7');
+    return;
+  }
+  // scoreline
+  const tally = [mem[BOARD.TALLY], mem[BOARD.TALLY + 1]];
+  disc(g, 22, 22, 9, 1); label(g, 'P1', 38, 22, 11, '#fff', 'left'); label(g, String(tally[0]), 70, 22, 16, '#fff', 'left');
+  disc(g, 234, 22, 9, 2); label(g, p2, 218, 22, 11, '#fff', 'right'); label(g, String(tally[1]), 186, 22, 16, '#fff', 'right');
+  label(g, two ? (four ? 'FIRST TO 3' : `BEST OF 3  ${mem[0x60c]}-${mem[0x60d]}`) : `SCORE ${score}`, 128, 16, 9, '#a99fc7');
+  if (!two) label(g, `LEVEL ${mem[BOARD.LEVEL] + 1}`, 128, 29, 9, '#a99fc7');
+  // board
+  const cells = mem.subarray(BOARD.CELLS, BOARD.CELLS + 64);
+  const last = mem[BOARD.LAST];
+  for (let i = 0; i < 64; i++) {
+    const v = cells[i], was = bstate.cells[i];
+    if (v !== was && (v === 1 || v === 2)) {
+      if (four && was === 0) { bstate.drop = i; bstate.t0 = t; } else if (!four && was && was !== 3) bstate.flips.set(i, t);
+    }
+  }
+  bstate.cells.set(cells);
+  if (four) {
+    g.fillStyle = '#2346c8'; g.beginPath(); g.roundRect(ox - 8, oy - 8, bw + 16, bh + 16, 12); g.fill();
+    g.fillStyle = '#18309a'; g.fillRect(ox - 8, oy + bh + 4, bw + 16, 6);
+  } else {
+    g.fillStyle = '#0f6b4a'; g.beginPath(); g.roundRect(ox - 6, oy - 6, bw + 12, bh + 12, 8); g.fill();
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * 8 + c, v = cells[i], x = ox + c * cell + cell / 2, y = oy + r * cell + cell / 2;
+    if (four) {
+      g.fillStyle = '#0c0a1c'; g.beginPath(); g.arc(x, y, cell * 0.38, 0, 7); g.fill();
+      if (v === 1 || v === 2) {
+        let yy = y;
+        if (i === bstate.drop) { const k = Math.min(1, (t - bstate.t0) / 8); yy = oy - cell + (y - oy + cell) * k * k; }
+        disc(g, x, yy, cell * 0.38, v);
+      }
+    } else {
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.strokeRect(ox + c * cell + 0.5, oy + r * cell + 0.5, cell - 1, cell - 1);
+      if (v === 1 || v === 2) {
+        const f = bstate.flips.get(i), k = f ? Math.min(1, (t - f) / 8) : 1;
+        g.save(); g.translate(x, y); g.scale(Math.abs(Math.cos((1 - k) * Math.PI)) || 0.05, 1);
+        disc(g, 0, 0, cell * 0.4, k < 0.5 ? 3 - v : v); g.restore();
+      } else if (v === 3 && !over) { g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+    }
+    if (i === last && (v === 1 || v === 2)) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+  }
+  // the winning four
+  if (four && mem[BOARD.WIN] !== 0xff && (stat === 1 || stat === 2) && t % 30 < 20) {
+    const a = mem[BOARD.WIN], s = mem[BOARD.WIN + 1];
+    for (let k = 0; k < 4; k++) { const i = a + s * k, x = ox + (i % 8) * cell + cell / 2, y = oy + (i >> 3) * cell + cell / 2;
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, cell * 0.42, 0, 7); g.stroke(); }
+  }
+  // cursor
+  const human = two || turn === 1, cur = mem[BOARD.CUR];
+  if (stat === 0) {
+    if (four) disc(g, ox + cur * cell + cell / 2, oy - cell / 2 - 12 + Math.sin(t / 6) * 2, cell * 0.34, turn, human ? 1 : 0.45);
+    else if (human) { g.strokeStyle = DISC[turn][0]; g.lineWidth = 2.5; g.strokeRect(ox + (cur % 8) * cell + 1.5, oy + (cur >> 3) * cell + 1.5, cell - 3, cell - 3); }
+  }
+  // status line
+  const who = (n) => (n === 1 ? 'P1' : p2);
+  const msg = over ? 'GAME OVER' : stat === 3 ? 'DRAW' : stat === 1 || stat === 2 ? `${who(stat)} WINS` : human ? `${who(turn)} TO MOVE` : 'CHIP THINKING';
+  label(g, msg, 128, 244, 12, stat ? '#ffe066' : '#d8d2ea');
+  if (over && t % 60 < 40) label(g, 'SPACE: MENU', 128, four ? 40 : 30, 9, '#fff');
+}
+
+// Platform mode (MODE 3): Gate Climber. The 6502 keeps the player, drums and level state in $0600-$0617 on a
+// 32-wide grid with 5 floors; the chip draws girders, ladders, the Gatekeeper and Bit from the fixed layout.
+export const PLAT = { LEVEL: 0x601, LIVES: 0x602, PST: 0x603, PX: 0x604, PF: 0x605, PSUB: 0x606, BOSS: 0x607, BX: 0x608, BF: 0x60c, BONUS: 0x610, STAT: 0x611, WALK: 0x612, FACE: 0x613, BD: 0x614 };
+const FY = [240, 192, 144, 96, 48], LADDERS = [24, 7, 26, 12], SPAN = [[1, 30], [1, 30], [1, 30], [1, 30], [10, 20]];
+let platBg = null;
+function platformBackground() {
+  const c = document.createElement('canvas'); c.width = c.height = SIZE;
+  const g = c.getContext('2d'), r = seeded(1981);
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#0b0820'); gr.addColorStop(1, '#1d0f2e');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.5})`; g.fillRect(r() * 256, r() * 200, 1, 1); }
+  g.fillStyle = 'rgba(80,60,140,0.25)';
+  for (let x = 0; x < 256; x += 22) { const h = 30 + r() * 70; g.fillRect(x, 256 - h, 18, h); }
+  for (const [f, [a, b]] of SPAN.entries()) {
+    const y = FY[f], x0 = a * 8, x1 = (b + 1) * 8;
+    g.fillStyle = '#e8414d'; g.fillRect(x0, y, x1 - x0, 7);
+    g.fillStyle = '#8f1a2a'; g.fillRect(x0, y + 5, x1 - x0, 2);
+    g.strokeStyle = '#8f1a2a'; g.lineWidth = 1;
+    for (let x = x0; x < x1; x += 8) { g.beginPath(); g.moveTo(x + 0.5, y + 1); g.lineTo(x + 4.5, y + 5); g.lineTo(x + 8.5, y + 1); g.stroke(); }
+  }
+  LADDERS.forEach((lx, f) => {
+    const x = lx * 8 + 4, top = FY[f + 1] + 7, bot = FY[f];
+    g.strokeStyle = '#5ce1e6'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x - 5, top); g.lineTo(x - 5, bot); g.moveTo(x + 5, top); g.lineTo(x + 5, bot); g.stroke();
+    g.lineWidth = 1.5; for (let y = top + 4; y < bot; y += 6) { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.stroke(); }
+  });
+  return c;
+}
+
+function climberSprite(g, x, y, mem, t) {
+  const st = mem[PLAT.PST], face = mem[PLAT.FACE] ? -1 : 1, step = (mem[PLAT.WALK] >> 1) & 1;
+  g.save(); g.translate(x, y);
+  if (st === 3) { g.rotate(Math.PI / 2 * face); g.globalAlpha = t % 8 < 4 ? 1 : 0.5; }
+  if (st === 1) { // back view, arms up the ladder
+    g.fillStyle = '#2fd4c8'; g.fillRect(-4, -14, 8, 8);
+    g.fillStyle = '#168078'; g.fillRect(-4, -6, 3, 6); g.fillRect(1, -6, 3, 6);
+    g.fillStyle = '#f1c27d'; g.fillRect(step ? -7 : 4, -19, 3, 6); g.fillRect(step ? 4 : -7, -15, 3, 6);
+    g.fillStyle = '#2b1b0e'; g.fillRect(-4, -21, 8, 7);
+  } else {
+    g.scale(face, 1);
+    g.fillStyle = '#168078'; // legs
+    if (st === 2) { g.fillRect(-4, -6, 3, 4); g.fillRect(1, -7, 4, 3); }
+    else if (step) { g.fillRect(-5, -6, 3, 6); g.fillRect(2, -6, 3, 6); }
+    else { g.fillRect(-2, -6, 3, 6); g.fillRect(0, -6, 3, 6); }
+    g.fillStyle = '#2fd4c8'; g.fillRect(-4, -14, 8, 8);
+    g.fillStyle = '#f5d142'; g.fillRect(-4, -8, 8, 1.5);
+    g.fillStyle = '#f1c27d'; g.fillRect(-3, -21, 7, 7); g.fillRect(3, st === 2 ? -17 : -12, 3, 3);
+    g.fillStyle = '#2b1b0e'; g.fillRect(-3, -22, 7, 3); g.fillRect(-4, -21, 2, 4);
+    g.fillStyle = '#ff4d6d'; g.fillRect(-3, -19, 7, 1.5);
+    g.fillStyle = '#000'; g.fillRect(2, -18, 1.5, 1.5);
+  }
+  g.restore();
+}
+
+function drawPlatform(g, mem, score, over) {
+  const t = ++state.t;
+  platBg ||= platformBackground();
+  g.drawImage(platBg, 0, 0);
+  // Bit, waiting on the top girder
+  const bx = 120, by = FY[4], hop = mem[PLAT.STAT] === 1 ? Math.abs(Math.sin(t / 4)) * 6 : 0;
+  g.fillStyle = '#ffe066'; g.beginPath(); g.roundRect(bx - 6, by - 16 - hop, 12, 12, 3); g.fill();
+  g.fillStyle = '#1b1720'; g.fillRect(bx - 3, by - 12 - hop, 2, 2); g.fillRect(bx + 1, by - 12 - hop, 2, 2);
+  g.strokeStyle = '#ffe066'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, by - 16 - hop); g.lineTo(bx, by - 21 - hop); g.stroke();
+  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(bx, by - 22 - hop, 2, 0, 7); g.fill();
+  if (!mem[PLAT.STAT] && t % 80 < 50) { g.font = "bold 8px monospace"; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('HELP!', bx + 10, by - 18); }
+  // the Gatekeeper, a big NAND-faced robot by the drum stack
+  const throwing = mem[PLAT.BOSS] > 0, gy = FY[3];
+  g.fillStyle = '#6b4ea8'; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(14, gy - 6 - k * 9, 6, 4.5, 0, 0, 7); g.fill(); }
+  g.save(); g.translate(34, gy);
+  g.fillStyle = '#3a3150'; g.fillRect(-9, -10, 6, 10); g.fillRect(3, -10, 6, 10);
+  g.fillStyle = '#8a7bb5'; g.fillRect(-13, -32, 26, 22);
+  g.fillStyle = '#b7aee0'; g.fillRect(-10, -46, 20, 14);
+  g.fillStyle = throwing ? '#ff4d6d' : '#ffe066'; g.fillRect(-6, -42, 4, 3); g.fillRect(2, -42, 4, 3);
+  g.strokeStyle = '#1b1720'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, -35); g.lineTo(2, -35); g.arc(2, -36.5, 1.5, 0, 7); g.stroke();
+  g.fillStyle = '#8a7bb5';
+  if (throwing) { g.fillRect(13, -40, 5, 14); g.fillRect(-18, -40, 5, 14); } else { g.fillRect(13, -30, 5, 16); g.fillRect(-18, -30, 5, 16); }
+  g.restore();
+  // drums
+  for (let k = 0; k < 4; k++) {
+    const x0 = mem[PLAT.BX + k]; if (x0 === 0xff) continue;
+    const f = mem[PLAT.BF + k], d = mem[PLAT.BD + k], x = x0 * 8 + 4, y = FY[f] - 6 + (d ? (6 - d) * 8 : 0);
+    g.save(); g.translate(x, y); g.rotate((f & 1 ? 1 : -1) * x0 * 0.9);
+    g.fillStyle = '#ff9a1a'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
+    g.strokeStyle = '#7a3d00'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.moveTo(0, -6); g.lineTo(0, 6); g.stroke();
+    g.beginPath(); g.arc(0, 0, 6, 0, 7); g.stroke();
+    g.restore();
+  }
+  // the player
+  const st = mem[PLAT.PST], sub = mem[PLAT.PSUB];
+  climberSprite(g, mem[PLAT.PX] * 8 + 4, FY[mem[PLAT.PF]] - (st === 1 ? sub * 8 : st === 2 ? sub * 5 : 0), mem, t);
+  // HUD
+  g.font = "bold 9px monospace"; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#a99fc7'; g.fillText('SCORE', 6, 5);
+  g.fillStyle = '#fff'; g.font = "bold 11px monospace"; g.fillText(String(score).padStart(5, '0'), 6, 15);
+  for (let k = 0; k < mem[PLAT.LIVES]; k++) { g.fillStyle = '#2fd4c8'; g.fillRect(6 + k * 9, 30, 6, 6); }
+  g.strokeStyle = '#5ce1e6'; g.lineWidth = 1; g.strokeRect(206.5, 4.5, 44, 26);
+  g.font = "bold 8px monospace"; g.textAlign = 'center'; g.fillStyle = '#5ce1e6'; g.fillText(`BONUS  L${mem[PLAT.LEVEL] + 1}`, 228, 7);
+  g.font = "bold 11px monospace"; g.fillStyle = '#fff'; g.fillText(String(mem[PLAT.BONUS] * 10), 228, 17);
+  const banner = over ? 'GAME OVER' : mem[PLAT.STAT] === 1 ? 'RESCUED!' : '';
+  if (banner) text(g, banner, 150, 30, ...(over ? ['#ffffff', '#ff4d6d'] : []));
 }
