@@ -1,0 +1,10 @@
+{
+  "name": "tape6502",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "make all",
+    "test": "make test",
+    "start": "python3 -m http.server ${PORT:-8080} --directory web"
+  }
+}

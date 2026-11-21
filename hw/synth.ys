@@ -1,0 +1,10 @@
+read_verilog hw/verilog-6502/cpu.v hw/verilog-6502/ALU.v
+synth -top cpu -flatten
+async2sync
+opt -nodffe -nosdff
+dfflegalize -cell $_DFF_P_ 01
+techmap
+abc -g NAND
+opt_clean
+stat
+write_blif -impltf build/cpu.blif

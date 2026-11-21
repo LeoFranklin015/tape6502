@@ -1,0 +1,72 @@
+// Tape6502 console: the gate-level 6502 plus 64 KB RAM and the host memory map.
+// Every run is deterministic given (cartridge, seed, key events by cycle), so any score can be replayed.
+import { TapeCPU, decodeNetlist } from './tapecpu.js';
+
+export const MAP = { SEED: 0xf0, SCORELO: 0xf8, SCOREHI: 0xf9, GAMEOVR: 0xfa, FRAME: 0xfd, KEY: 0xff, SCREEN: 0x0200, CART: 0x0900 };
+export const RESET_CYCLES = 4;
+export const FRAME_SHIFT = 12;
+
+// inputs: reset, DI[0..7], IRQ, NMI, RDY.  outputs: AB[0..15], DO[0..7], WE
+export class Console {
+  constructor(chip, cart, seed) {
+    this.chip = chip;
+    this.cpu = new TapeCPU(decodeNetlist(chip.netlist, chip.nIn), chip.nOut);
+    this.cart = cart;
+    this.reset(seed);
+  }
+  reset(seed) {
+    this.seed = seed >>> 0;
+    this.mem = new Uint8Array(65536);
+    this.mem.set(this.cart, MAP.CART);
+    this.mem[0xfffc] = MAP.CART & 0xff;
+    this.mem[0xfffd] = MAP.CART >> 8;
+    for (let k = 0; k < 4; k++) this.mem[MAP.SEED + k] = (this.seed >>> (8 * k)) & 0xff;
+    this.cpu.st.fill(0);
+    this.cycle = 0;
+    this.di = 0;
+    this.key = 0;
+    this.events = [];
+    this.lastBus = null;
+  }
+  setKey(k) {
+    if (k === this.key) return;
+    this.key = k;
+    this.events.push([this.cycle, k]);
+  }
+  get score() { return this.mem[MAP.SCORELO] | (this.mem[MAP.SCOREHI] << 8); }
+  get gameOver() { return this.mem[MAP.GAMEOVR] !== 0; }
+  applyInputs() {
+    const r = this.cpu.r, reset = this.cycle < RESET_CYCLES ? 1 : 0, di = this.di;
+    r[2] = reset;
+    for (let k = 0; k < 8; k++) r[3 + k] = (di >> k) & 1;
+    r[11] = 0; r[12] = 0; r[13] = 1;
+    return reset;
+  }
+  run(n) {
+    const r = this.cpu.r, o = this.cpu.outBase, mem = this.mem;
+    for (let c = 0; c < n; c++) {
+      const reset = this.applyInputs();
+      this.cpu.step();
+      let ab = 0, dout = 0;
+      for (let k = 0; k < 16; k++) ab |= r[o + k] << k;
+      for (let k = 0; k < 8; k++) dout |= r[o + 16 + k] << k;
+      const we = r[o + 24];
+      const rd = ab === MAP.FRAME ? (this.cycle >>> FRAME_SHIFT) & 0xff : ab === MAP.KEY ? this.key : mem[ab];
+      if (we && !reset) mem[ab] = dout;
+      this.di = rd;
+      this.cycle++;
+    }
+  }
+}
+
+// Re-run a recorded game from scratch with no rendering; returns the final score.
+export function replay(chip, cart, seed, events, cycles) {
+  const c = new Console(chip, cart, seed);
+  let i = 0;
+  while (c.cycle < cycles) {
+    while (i < events.length && events[i][0] <= c.cycle) c.key = events[i++][1];
+    const next = i < events.length ? Math.min(events[i][0], cycles) : cycles;
+    c.run(Math.max(1, next - c.cycle));
+  }
+  return { score: c.score, gameOver: c.gameOver, cycles: c.cycle };
+}

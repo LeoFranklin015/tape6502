@@ -1,0 +1,3 @@
+[submodule "hw/verilog-6502"]
+	path = hw/verilog-6502
+	url = https://github.com/Arlet/verilog-6502

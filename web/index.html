@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tape6502: a 6502 console built from NAND gates on X Layer</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">TAPE<span>6502</span></div>
+  <div class="tag">The 8-bit CPU of the NES and Apple II, rebuilt from 3,011 NAND gates and taped out on X Layer.</div>
+</header>
+<main>
+  <section class="console">
+    <div class="screen-wrap"><canvas id="screen" width="32" height="32"></canvas>
+      <div id="overlay" class="overlay">Press <b>Space</b> or tap <b>Start</b></div></div>
+    <div class="pad">
+      <div class="dpad">
+        <button data-k="w" aria-label="Up">▲</button>
+        <button data-k="a" aria-label="Left">◀</button>
+        <button data-k="d" aria-label="Right">▶</button>
+        <button data-k="s" aria-label="Down">▼</button>
+      </div>
+      <button id="start" class="start">Start</button>
+    </div>
+    <div class="hint">Arrow keys or WASD to steer. Space to start or restart.</div>
+  </section>
+  <section class="panel">
+    <div class="cart"><div class="label">Cartridge</div><div class="value">NAND Snake</div></div>
+    <div class="grid">
+      <div><div class="label">Score</div><div id="score" class="big">0</div></div>
+      <div><div class="label">Clock</div><div id="clock" class="big">0 kHz</div></div>
+      <div><div class="label">Cycles</div><div id="cycles" class="mono">0</div></div>
+      <div><div class="label">NAND evaluations</div><div id="evals" class="mono">0</div></div>
+    </div>
+    <div class="chip">
+      <div class="label">The chip</div>
+      <table>
+        <tr><td>NAND gates</td><td id="nand" class="mono"></td></tr>
+        <tr><td>LATCH cells</td><td id="latch" class="mono"></td></tr>
+        <tr><td>Netlist size</td><td id="bytes" class="mono"></td></tr>
+        <tr><td>Test suite</td><td>Klaus Dormann 6502 functional test: pass</td></tr>
+        <tr><td>Processor</td><td id="proc" class="mono">not taped out yet</td></tr>
+        <tr><td>Circuit ID</td><td id="cid" class="mono">-</td></tr>
+      </table>
+    </div>
+    <div class="actions">
+      <button id="verify">Replay and verify this run</button>
+      <button id="chain">Check current cycle on X Layer</button>
+    </div>
+    <pre id="log" class="log"></pre>
+  </section>
+</main>
+<footer>Every frame you see is computed gate by gate from the same netlist that is stored on chain. <a href="https://app.devin.ai/sessions/3872b8574ef849688e4bc393dd6c4e9c">Request changes</a></footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

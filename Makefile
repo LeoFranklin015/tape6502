@@ -1,0 +1,37 @@
+# Requires: yowasp-yosys (pip), cc65 (ca65/ld65), gcc, node
+YOSYS ?= yowasp-yosys
+
+all: netlist/cpu.tape.json games/build/snake.bin web-assets
+
+build/cpu.blif: hw/synth.ys hw/verilog-6502/cpu.v hw/verilog-6502/ALU.v
+	mkdir -p build && $(YOSYS) -q -l build/synth.log hw/synth.ys
+
+netlist/cpu.tape.json: build/cpu.blif tools/blif2tape.mjs
+	node --stack-size=65500 tools/blif2tape.mjs build/cpu.blif $@
+
+build/tape_step.h: netlist/cpu.tape.json tools/tape2c.mjs
+	mkdir -p build && node tools/tape2c.mjs $< $@
+
+games/build/%.bin: games/%.s games/console.inc games/console.cfg
+	mkdir -p games/build && ca65 $< -o games/build/$*.o && ld65 -C games/console.cfg games/build/$*.o -o $@
+
+web-assets: netlist/cpu.tape.json games/build/snake.bin
+	mkdir -p web/assets && cp netlist/cpu.tape.json games/build/snake.bin web/assets/
+
+build/klaus: test/klaus.c build/tape_step.h
+	gcc -O1 -Ibuild -o $@ test/klaus.c
+
+build/run_cart: test/run_cart.c build/tape_step.h
+	gcc -O1 -o $@ test/run_cart.c
+
+hw/6502_functional_test.bin:
+	curl -sL -o $@ https://raw.githubusercontent.com/Klaus2m5/6502_65C02_functional_tests/master/bin_files/6502_functional_test.bin
+
+# Full 6502 instruction test on the gate-level netlist (~96M cycles, ~2 min)
+test-klaus: build/klaus hw/6502_functional_test.bin
+	./build/klaus hw/6502_functional_test.bin 3469
+
+test: build/run_cart games/build/snake.bin
+	node test/js-vs-native.mjs
+
+.PHONY: all web-assets test test-klaus

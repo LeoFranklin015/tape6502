@@ -1,0 +1,4 @@
+build/
+games/build/
+node_modules/
+hw/6502_functional_test.bin
