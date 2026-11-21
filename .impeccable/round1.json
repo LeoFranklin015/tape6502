@@ -1,0 +1,96 @@
+{
+  "title": "Choose the visual world for Tape6502",
+  "question": "The roll assigned the 1983 Computer Magazine. Keep it, take my pick or an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned", "kind": "assigned", "label": "The 1983 Computer Magazine", "kicker": "THE ROLL",
+      "lineage": "BYTE / Compute! era home-computer magazines with type-in listings",
+      "thesis": "Tape6502 as a special issue devoted to one chip: painted cover, feature spreads, and a type-in listing you can actually run.",
+      "palette": ["#f2ead9", "#1a1714", "#d8361f", "#1f4fa8", "#f2b705"],
+      "materials": ["coated magazine stock", "painted cover illustration", "two-column feature spreads", "monospace program listings"],
+      "viewport": "A magazine cover: masthead TAPE6502, NAND Fighter running live as the cover painting, cover lines carrying real facts, and a Play button set as the cover's price box.",
+      "risk": "Reads as nostalgia cosplay if the typesetting is timid or the spreads become generic cards.",
+      "raised": [
+        {"from": "signals-instruments-phosphor-terminal-midnight", "raise": "System states print themselves: live cycle and NAND counts are typeset in the issue, not shown as chrome."},
+        {"from": "medium-native-algorave-source-floor", "raise": "The type-in listing is live: edit a line and the cartridge on the page reassembles and runs on the same clock."},
+        {"from": "digital-design-canon-fansite-shrine-page", "raise": "One devoted subject, start to finish: every spread is about this chip, and the visitor counter is the real NAND-evaluation counter."},
+        {"from": "posters-covers-sleeves-angura-theatre-poster", "raise": "The cover's edge is packed with true facts (2,978 NAND, 143 latches, 85% to devs) instead of decoration."},
+        {"from": "growth-metamorphosis-branching-ikebana-ma-arrangement", "raise": "Each spread holds one picture and real margins; emptiness does work."}
+      ]
+    },
+    {
+      "id": "model-pick", "kind": "pick", "label": "Die Shot", "kicker": "IMPECCABLE’S PICK",
+      "lineage": "silicon die photomicrographs and chip-collector photography",
+      "thesis": "The page is the chip under a microscope: a live map of our 3,121 real gates, with each section a labeled block on the die.",
+      "palette": ["#0d0b10", "#c9a227", "#b8733a", "#6c4fd1", "#2fb3a6"],
+      "materials": ["metal-layer interference colour", "bond pads and wires", "die-marking lettering"],
+      "viewport": "The die fills the screen and switches live as the CPU runs; NAND Fighter plays inside one block, with Play wired to it.",
+      "risk": "Closest to what a chip project would expect, so it is the familiar choice; it can tip into dark-mode-with-glow."
+    },
+    {
+      "id": "challenger-phosphor", "kind": "challenger", "catalogId": "signals-instruments-phosphor-terminal-midnight",
+      "label": "Phosphor Terminal", "verdict": "declined", "lineage": "green-phosphor terminals",
+      "thesis": "The site as one terminal transcript where the CPU prints its own state.",
+      "palette": ["#050805", "#33ff66", "#1a8033"], "materials": ["curved glass", "bitmap mono", "afterglow"],
+      "viewport": "An 80-column session that boots the 6502 and offers PLAY as a typed command.",
+      "case": "Fuses, but loses both axes: a terminal is a tool costume, and it hides NAND Fighter, our strongest picture.",
+      "risk": "Near-black plus one neon is the most common AI look.", "kept": "System states print themselves."
+    },
+    {
+      "id": "challenger-algorave", "kind": "challenger", "catalogId": "medium-native-algorave-source-floor",
+      "label": "Algorave Floor", "verdict": "declined", "lineage": "live-coding club nights",
+      "thesis": "The 6502 source projected live while the game reacts to edits.",
+      "palette": ["#000000", "#39ff88", "#ff2bd6", "#ffb000"], "materials": ["projector black", "stage-scale mono"],
+      "viewport": "A code buffer at stage scale with the cartridge reacting to edits.",
+      "case": "Loses both axes: judges are not a club crowd, and it leads with code instead of play.",
+      "risk": "Unreadable for anyone who does not code.", "kept": "Code and game share one clock."
+    },
+    {
+      "id": "challenger-shrine", "kind": "challenger", "catalogId": "digital-design-canon-fansite-shrine-page",
+      "label": "Fansite Shrine", "verdict": "declined", "lineage": "1990s single-subject fan pages",
+      "thesis": "A devoted homepage to one chip, with a hit counter.",
+      "palette": ["#000033", "#ffff00", "#ff00ff", "#00ffff"], "materials": ["tiled background", "centered table"],
+      "viewport": "A starfield tile, a centered table, animated dividers.",
+      "case": "Loses both axes: reads as a joke to judges scoring product readiness.",
+      "risk": "Undercuts commercial credibility.", "kept": "One devoted subject."
+    },
+    {
+      "id": "challenger-angura", "kind": "challenger", "catalogId": "posters-covers-sleeves-angura-theatre-poster",
+      "label": "Angura Theatre Poster", "verdict": "declined", "lineage": "1960s Japanese underground theatre posters",
+      "thesis": "A silkscreened bill packed with dates and prices.",
+      "palette": ["#e2381b", "#2a9d6f", "#f6c90e", "#ffffff"], "materials": ["flat silkscreen", "hand lettering"],
+      "viewport": "A dense bill with the tournament schedule in its border (no ray burst; that motif is excluded).",
+      "case": "Loses both axes: no link to chips or games, and its signature ray burst is a loaded symbol we will not use.",
+      "risk": "No audience identification.", "kept": "Pack the edges with true facts."
+    },
+    {
+      "id": "challenger-ikebana", "kind": "challenger", "catalogId": "growth-metamorphosis-branching-ikebana-ma-arrangement",
+      "label": "Ikebana Alcove", "verdict": "declined", "lineage": "tokonoma arrangements",
+      "thesis": "Asymmetric calm with charged empty space.",
+      "palette": ["#e9e4d8", "#6b5e4f", "#3b5ba5", "#4a3b2a"], "materials": ["plaster", "pine", "bronze"],
+      "viewport": "One branch-like circuit trace across a quiet plaster ground.",
+      "case": "Loses both axes: calm contradicts a fighting game and a tournament.",
+      "risk": "Wrong energy.", "kept": "Emptiness does work."
+    },
+    {
+      "id": "challenger-understory", "kind": "challenger", "catalogId": "dream-surreal-impossible-worlds-luminescent-alien-understory",
+      "label": "Luminescent Understory", "verdict": "declined", "lineage": "alien botany",
+      "thesis": "Paths that light up as you approach.",
+      "palette": ["#07090a", "#4fe0d0", "#b493ff", "#a8ffb0"], "materials": ["spore glow", "root veins"],
+      "viewport": "A glowing forest floor where gates bloom on hover.",
+      "case": "Loses both axes: no product link, and dark plus glow again.",
+      "risk": "Pretty but meaningless here.", "kept": "Attention is illumination (hover states)."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code"},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon", "label": "The category standard",
+    "thesis": "A dark Web3 gaming landing page with a neon hero, feature cards and a roadmap, executed at full craft.",
+    "palette": ["#0b0f0d", "#ff8a3d", "#ffc46b"], "materials": ["dark gradient", "glow", "card grid"],
+    "viewport": "Big logo over a game background, two buttons, cards below.",
+    "risk": "Looks like every other entry, including what you just rejected."
+  },
+  "steer": true
+}

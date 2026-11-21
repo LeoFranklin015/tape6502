@@ -1,74 +1,54 @@
-import { drawVDP } from './vdp.js';
-import { decodeNetlist } from './tapecpu.js';
-
+import { mountPocket, fmt } from './pocket.js';
 const $ = (id) => document.getElementById(id);
-const nav = $('nav');
-const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
-addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const pk = $('pocket');
 
-// reveal on scroll
-const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
-document.querySelectorAll('.sec-head,.cart-card,.split>*,.duel-col,.pipe,.road-col,.cta-band .wrap').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
-
-// live background + gate map, both fed by the gate-level CPU running in a worker
-const bg = $('bg').getContext('2d');
-const die = $('die').getContext('2d');
-const mem = new Uint8Array(65536);
-let ops = null, cells = 0, side = 0;
-fetch('assets/cpu.tape.json').then((r) => r.json()).then((chip) => {
-  const net = decodeNetlist(chip.netlist, chip.nIn);
-  ops = Uint8Array.from(net.els, (e) => e.op);
-  cells = ops.length; side = Math.ceil(Math.sqrt(cells));
-  $('hNand').textContent = $('sNand').textContent = chip.nand.toLocaleString();
+const pocket = mountPocket(pk, {
+  onFrame: (d) => { $('cyc').textContent = d.cycles.toLocaleString('en-US'); $('ev').textContent = fmt(d.cycles * d.nand); },
 });
-const heat = new Float32Array(4096), prev = new Uint8Array(4096);
-const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n.toLocaleString();
-let dieVisible = false;
-new IntersectionObserver(([e]) => { dieVisible = e.isIntersecting; }).observe($('die'));
 
-function drawDie(sig) {
-  if (!ops || !dieVisible) return;
-  const W = die.canvas.width, px = W / side;
-  die.fillStyle = '#070a08'; die.fillRect(0, 0, W, W);
-  for (let i = 0; i < cells; i++) {
-    heat[i] = Math.max(sig[i] !== prev[i] ? 1 : 0, heat[i] * 0.86); prev[i] = sig[i];
-    const h = heat[i] * 0.85 + (sig[i] ? 0.15 : 0), x = (i % side) * px, y = ((i / side) | 0) * px;
-    if (ops[i] === 1) die.fillStyle = `rgba(125,255,155,${0.18 + 0.82 * h})`;
-    else die.fillStyle = `rgba(255,${(110 + 90 * h) | 0},${(40 + 40 * h) | 0},${0.1 + 0.85 * h})`;
-    die.fillRect(x + 0.5, y + 0.5, px - 1, px - 1);
-  }
-}
+const body = pk.querySelector('.pk-body');
+const landed = () => pk.classList.remove('is-landing');
+body.addEventListener('animationend', landed, { once: true });
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) landed();
 
-if (window.Worker) {
-  const w = new Worker('src/attract-worker.js', { type: 'module' });
-  w.onmessage = ({ data }) => {
-    mem.set(data.vdp, 0x600);
-    drawVDP(bg, mem, data.score, data.over);
-    drawDie(data.sig);
-    $('liveCycles').textContent = data.cycles.toLocaleString();
-    $('liveEvals').textContent = fmt(data.cycles * data.nand);
-  };
-}
+const fine = matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (fine) addEventListener('pointermove', (e) => {
+  if (pk.classList.contains('is-landing') || pk.classList.contains('is-flipped')) return;
+  const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+  body.style.setProperty('--ry', `${-20 + x * 16}deg`);
+  body.style.setProperty('--rx', `${7 - y * 10}deg`);
+});
 
-// referee: animate the two bisection games when they scroll into view
-const CYCLES = 60000;
-function bisect(col, rounds, cut) {
-  const win = col.querySelector('.win'), lo = col.querySelector('.lo'), hi = col.querySelector('.hi'), mid = col.querySelector('.mid'), v = col.querySelector('.verdict');
-  let a = 0, b = CYCLES, r = 0;
-  const step = () => {
-    win.style.left = `${(a / CYCLES) * 100}%`; win.style.width = `${Math.max(((b - a) / CYCLES) * 100, 0.6)}%`;
-    lo.textContent = a.toLocaleString(); hi.textContent = b.toLocaleString();
-    mid.textContent = r ? `round ${r} of ${rounds}` : 'cycle range';
-    if (r === rounds) { mid.textContent = `1 cycle: #${a.toLocaleString()}`; v.classList.add('show'); return; }
-    r++;
-    const m = (a + b) >> 1;
-    if (r === rounds) { a = cut; b = cut + 1; } else if (cut < m) b = m; else a = m;
-    setTimeout(step, 260);
-  };
-  step();
-}
-const duel = document.querySelector('.duel');
-new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect();
-  setTimeout(() => bisect(duel.querySelector('.honest'), 21, 31_337), 300);
-  setTimeout(() => bisect(duel.querySelector('.cheat'), 19, 59_999), 500);
-}, { threshold: 0.35 }).observe(duel);
+$('flip').addEventListener('click', () => {
+  const f = pk.classList.toggle('is-flipped');
+  body.style.removeProperty('--ry');
+  $('flip').textContent = f ? 'Turn it back' : 'Turn it over';
+  $('keys').textContent = f ? 'Live: amber gates are switching, teal latches hold a 1' : 'Start plays · Select changes game';
+});
+const toFront = () => { if (pk.classList.contains('is-flipped')) $('flip').click(); };
+$('playHere').addEventListener('click', () => { toFront(); pocket.play(pocket.cart); pk.querySelector('[data-screen]').focus({ preventScroll: true }); });
+$('rail').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cart]'); if (!b) return;
+  toFront(); pocket.play(b.dataset.cart);
+  document.querySelector('.hero').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+
+fetch('assets/games/template.s').then((r) => r.text()).then((t) => {
+  const lines = t.split('\n'), i = lines.findIndex((l) => l.startsWith('reset:'));
+  $('src').textContent = lines.slice(Math.max(0, i), i + 16).join('\n');
+});
+
+const N = 60000, win = $('win');
+let lo = 0, hi = N, bad = 0, hold = 0;
+const reset = () => { lo = 0; hi = N; bad = (Math.random() * N) | 0; hold = 0; };
+reset();
+const show = () => {
+  win.style.left = `${(lo / N) * 100}%`; win.style.width = `${Math.max(((hi - lo) / N) * 100, 0.25)}%`;
+  $('lo').textContent = `cycle ${lo.toLocaleString('en-US')}`; $('hi').textContent = hi.toLocaleString('en-US');
+  $('mid').textContent = hi - lo <= 1 ? `X Layer executes cycle ${lo.toLocaleString('en-US')}: claim rejected` : `${(hi - lo).toLocaleString('en-US')} cycles in dispute`;
+};
+new IntersectionObserver(([e]) => { if (e.isIntersecting && !show.t) show.t = setInterval(() => {
+  if (hi - lo > 1) { const m = (lo + hi) >> 1; if (bad < m) hi = m; else lo = m; } else if (++hold > 6) reset();
+  show();
+}, 700); }).observe(win);
+show();
