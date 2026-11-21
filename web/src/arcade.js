@@ -70,7 +70,7 @@ export class ArcadePanel {
   async sendCheater() {
     this.el.cheat.disabled = true;
     this.log('A cheater bot is playing a real game and will claim a fake score...');
-    try { const r = await (await fetch('demo/cheat', { method: 'POST' })).json(); this.log(`Cheater really scored ${r.real} but claimed ${r.claimed} (claim #${r.claimId}). Watch the referee.`, 'bad'); this.watch = r.claimId; }
+    try { const r = await (await fetch('demo/cheat', { method: 'POST', body: JSON.stringify({ tid: this.chain.tournamentId }) })).json(); this.log(`Cheater really scored ${r.real} but claimed ${r.claimed} (claim #${r.claimId}). Watch the referee.`, 'bad'); this.watch = r.claimId; }
     catch (e) { this.log(`Cheater failed: ${e.message}`, 'bad'); }
     this.el.cheat.disabled = false;
   }

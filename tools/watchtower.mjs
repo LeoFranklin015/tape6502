@@ -72,11 +72,11 @@ async function tick() {
   }
 }
 
-async function cheat() {
+async function cheat(tid = chain.tournamentId) {
   const w = ethers.Wallet.createRandom().connect(provider);
   await provider.send('anvil_setBalance', [w.address, '0x16345785d8a0000']);
   cheaters.set(w.address.toLowerCase(), w);
-  const a = arcade.connect(w), tid = chain.tournamentId;
+  const a = arcade.connect(w);
   const rc = await (await a.enter(tid)).wait();
   const { entryId, seed } = rc.logs.map((x) => a.interface.parseLog(x)).find((x) => x?.name === 'Entered').args;
   const cart = await cartOf(tid);
@@ -97,7 +97,11 @@ async function cheat() {
 if (cheater) {
   http.createServer(async (req, res) => {
     if (req.method !== 'POST' || req.url !== '/cheat') { res.writeHead(404); return res.end(); }
-    try { const r = await cheat(); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); }
+    try {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const tid = Number(JSON.parse(Buffer.concat(chunks).toString() || '{}').tid ?? chain.tournamentId);
+      if (!Number.isInteger(tid) || tid < 0 || tid >= Number(await arcade.tournamentCount())) throw new Error('no such tournament');
+      const r = await cheat(tid); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); }
     catch (e) { res.writeHead(500); res.end(e.message); }
   }).listen(8090, () => log('demo cheater listening on :8090'));
 }

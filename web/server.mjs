@@ -29,7 +29,7 @@ http.createServer(async (req, res) => {
         await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'anvil_setBalance', params: [address, '0x16345785d8a0000'] }) });
         res.writeHead(200); return res.end('ok');
       }
-      const r = await fetch('http://localhost:8090/cheat', { method: 'POST' });
+      const r = await fetch('http://localhost:8090/cheat', { method: 'POST', body: Buffer.concat(chunks) });
       res.writeHead(r.status, { 'content-type': 'application/json' }); return res.end(await r.text());
     }
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
