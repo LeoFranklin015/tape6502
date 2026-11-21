@@ -83,7 +83,13 @@ dead:
         ldy #0
         lda #C_DEAD
         sta (ptr),y
+        lda PRESSES
+        sta tmp
 waitkey:
+        lda PRESSES
+        cmp tmp
+        beq waitkey
+        sta tmp
         lda KEY
         cmp #' '
         bne waitkey

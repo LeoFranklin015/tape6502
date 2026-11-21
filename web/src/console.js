@@ -2,7 +2,7 @@
 // Every run is deterministic given (cartridge, seed, key events by cycle), so any score can be replayed.
 import { TapeCPU, decodeNetlist } from './tapecpu.js';
 
-export const MAP = { SEED: 0xf0, SCORELO: 0xf8, SCOREHI: 0xf9, GAMEOVR: 0xfa, FRAME: 0xfd, KEY: 0xff, SCREEN: 0x0200, CART: 0x0900 };
+export const MAP = { SEED: 0xf0, SCORELO: 0xf8, SCOREHI: 0xf9, GAMEOVR: 0xfa, FRAME: 0xfd, KEY: 0xff, PRESSES: 0xfe, SCREEN: 0x0200, CART: 0x0900 };
 export const RESET_CYCLES = 4;
 export const FRAME_SHIFT = 12;
 
@@ -25,12 +25,13 @@ export class Console {
     this.cycle = 0;
     this.di = 0;
     this.key = 0;
+    this.presses = 0;
     this.events = [];
     this.lastBus = null;
   }
   setKey(k) {
-    if (k === this.key) return;
     this.key = k;
+    this.presses = (this.presses + 1) & 0xff;
     this.events.push([this.cycle, k]);
   }
   get score() { return this.mem[MAP.SCORELO] | (this.mem[MAP.SCOREHI] << 8); }
@@ -51,7 +52,7 @@ export class Console {
       for (let k = 0; k < 16; k++) ab |= r[o + k] << k;
       for (let k = 0; k < 8; k++) dout |= r[o + 16 + k] << k;
       const we = r[o + 24];
-      const rd = ab === MAP.FRAME ? (this.cycle >>> FRAME_SHIFT) & 0xff : ab === MAP.KEY ? this.key : mem[ab];
+      const rd = ab === MAP.FRAME ? (this.cycle >>> FRAME_SHIFT) & 0xff : ab === MAP.KEY ? this.key : ab === MAP.PRESSES ? this.presses : mem[ab];
       if (we && !reset) mem[ab] = dout;
       this.di = rd;
       this.cycle++;
@@ -64,7 +65,7 @@ export function replay(chip, cart, seed, events, cycles) {
   const c = new Console(chip, cart, seed);
   let i = 0;
   while (c.cycle < cycles) {
-    while (i < events.length && events[i][0] <= c.cycle) c.key = events[i++][1];
+    while (i < events.length && events[i][0] <= c.cycle) c.setKey(events[i++][1]);
     const next = i < events.length ? Math.min(events[i][0], cycles) : cycles;
     c.run(Math.max(1, next - c.cycle));
   }

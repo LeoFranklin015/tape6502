@@ -12,6 +12,7 @@ const [chip, cart, chain] = await Promise.all([
 ]);
 
 $('nand').textContent = chip.nand.toLocaleString();
+$('nandHead').textContent = chip.nand.toLocaleString();
 $('latch').textContent = chip.latch.toLocaleString();
 $('bytes').textContent = `${((chip.netlist.length - 2) / 2).toLocaleString()} bytes`;
 if (chain.circuits) { $('proc').textContent = chain.circuits; $('cid').textContent = String(chain.circuitId); }
@@ -37,7 +38,7 @@ function frame() {
   if (running) {
     const t0 = performance.now();
     while (performance.now() - t0 < 12) machine.run(500);
-    if (machine.gameOver && !ended) { ended = true; $('overlay').innerHTML = `Game over, score <b>${machine.score}</b><br>Space to play again`; $('overlay').classList.remove('hidden'); log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
+    if (machine.gameOver && !ended) { ended = true; $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>Press Space or tap Start to play again</div>`; $('overlay').classList.remove('hidden'); log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
     if (!machine.gameOver && ended) { ended = false; $('overlay').classList.add('hidden'); }
   }
   const now = performance.now();
@@ -47,7 +48,7 @@ function frame() {
 }
 
 function press(k) {
-  if (k === ' ' && !running) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
+  if (k === ' ' && !running && machine.cycle === 0) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
   machine.setKey(k.charCodeAt(0));
 }
 const KEYS = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd', ' ': ' ' };

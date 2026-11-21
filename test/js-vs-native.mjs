@@ -7,6 +7,7 @@ const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const cart = new Uint8Array(fs.readFileSync('games/build/snake.bin'));
 const cases = [
   { seed: 0x1234abcd, cycles: 1400000, events: [[400000, 0x77]] },
+  { seed: 0x0badf00d, cycles: 2600000, events: [[0, 0x20], [400000, 0x77], [1500000, 0x20], [1900000, 0x73]] },
   { seed: 0xdeadbeef, cycles: 900000, events: [[150000, 0x73], [300000, 0x61], [500000, 0x77], [700000, 0x64]] },
 ];
 let fail = 0;
