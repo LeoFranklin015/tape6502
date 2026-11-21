@@ -18,7 +18,7 @@ A MOS 6502 (the CPU of the NES, Apple II and C64) built only from TapeOut NAND g
 - `test/` native runners and the JS-vs-native cross-check
 
 ## Console memory map
-`$0200-$05FF` 32x32 screen (one byte per pixel, 16 colours) · `$0900` cartridge entry · `$F0-$F3` seed · `$F8/$F9` score · `$FA` game over · `$FD` frame counter · `$FE` key press count · `$FF` last key
+`$0200-$05FF` 32x32 screen (one byte per pixel, 16 colours) · `$0600-$060F` display chip (writing 1 to `$0600` switches to sprite mode: two fighter sprites, health, round and banner, drawn by `web/src/vdp.js` at 256x256; it only reads memory, so verification is unaffected) · `$0900` cartridge entry · `$F0-$F3` seed · `$F8/$F9` score · `$FA` game over · `$FD` frame counter · `$FE` key press count · `$FF` last key
 
 Runs are deterministic from (cartridge, seed, key events by cycle), so any score can be replayed and checked.
 

@@ -2,7 +2,6 @@
 ; A/D move (moving back blocks), W jumps, Space punches, S kicks. Space restarts after a knockout.
 .include "console.inc"
 
-FEET = 28               ; feet row; floor is row 29
 
 XS      = $10           ; per fighter, [0]=player [1]=computer
 JT      = $12           ; jump tick, 0 = on the ground
@@ -121,7 +120,6 @@ tick:
         jmp draw
 
 newround:
-        jsr stage
         lda #0
         sta erase
         lda #$FF
@@ -444,107 +442,48 @@ kocheck:
         sta JT+1
         lda #40
         sta ptm
-        jmp kotext
 @r:     rts
 
-; big "KO" across the sky
-kotext: lda #0
-        sta erase
-        sta row
-@r:     lda row
-        asl
-        clc
-        adc #3
-        sta zy
-        ldx row
-        lda KOBITS,x
-        sta tmp2
-        lda #0
-        sta cnt
-@c:     asl tmp2
-        bcc @n
-        lda cnt
-        asl
-        clc
-        adc #7
-        ldx cnt
-        cpx #4
-        bcc :+
-        adc #1                  ; carry is set: gap of 2 between the letters
-:       sta zx
-        lda #1
-        jsr blk
-@n:     inc cnt
-        lda cnt
-        cmp #8
-        bne @c
-        inc row
-        lda row
-        cmp #5
-        bne @r
-        rts
-
+; hand the scene to the display chip: two sprites, health, round and banner
 draw:
+        lda #1
+        sta VMODE
+        lda HP
+        sta VHP
+        lda HP+1
+        sta VHP+1
+        ldx lvl
+        inx
+        stx VROUND
+        lda phase
+        beq @t
+        cmp #3
+        bne @ko
+        lda ptm
+        cmp #10
+        lda #1                  ; ROUND n, then FIGHT!
+        bcs @t
+        lda #2
+        bne @t
+@ko:    lda #3                  ; K.O.
+@t:     sta VTEXT
         ldx #0
-        jsr pose
-        sta NP
+        ldy #0
+        jsr @one
         ldx #1
-        jsr pose
-        sta NP+1
-        ldx #1
-@cmp:   lda #1
-        sta CH,x
-        lda NP,x
-        cmp OP,x
-        bne @nx
+        ldy #4
+@one:   jsr pose
+        sta VSPR,y
         lda XS,x
-        cmp OX,x
-        bne @nx
+        sta VSPR+1,y
+        sty tmp
         ldy JT,x
         lda JUMPY,y
-        cmp OY,x
-        bne @nx
-        lda #0
-        sta CH,x
-@nx:    dex
-        bpl @cmp
-        lda CH
-        ora CH+1
-        beq @hud
-        lda #1
-        sta erase
-        ldx #0
-        lda CH
-        beq :+
-        jsr old
-:       ldx #1
-        lda CH+1
-        beq :+
-        jsr old
-:       lda #0
-        sta erase
-        lda XS+1
-        sec
-        sbc XS
-        cmp #11
-        bcs :+
-        lda #1                  ; close together: sprites overlap, repaint both
-        sta CH
-        sta CH+1
-:       ldx #0
-        lda CH
-        beq :+
-        jsr new
-:       ldx #1
-        lda CH+1
-        beq @hud
-        jsr new
-@hud:   lda hud
-        beq @r
-        lda #0
-        sta hud
-        jmp bars
-@r:     rts
+        ldy tmp
+        sta VSPR+2,y
+        lda TM,x
+        sta VSPR+3,y
+        rts
 
 pose:   lda ACT,x
         cmp #4
@@ -564,218 +503,6 @@ pose:   lda ACT,x
         lda #3
 @r:     rts
 
-old:    lda OP,x
-        cmp #$FF
-        beq @r
-        jsr setf
-        lda OX,x
-        sta bx
-        lda OY,x
-        sta yo
-        lda OP,x
-        jmp sprite
-@r:     rts
-new:    jsr setf
-        lda XS,x
-        sta OX,x
-        sta bx
-        ldy JT,x
-        lda JUMPY,y
-        sta OY,x
-        sta yo
-        lda NP,x
-        sta OP,x
-        jmp sprite
-setf:   stx f
-        txa
-        asl
-        asl
-        asl
-        sta f8
-        rts
-
-; draw pose A for fighter f at (bx, feet - yo); the computer is mirrored. erase=1 paints black
-sprite:
-        tax
-        lda PLO,x
-        sta sp
-        lda PHI,x
-        sta sp+1
-        ldy #0
-@l:     lda (sp),y
-        cmp #$FF
-        beq @done
-        ldx f
-        beq :+
-        eor #$FF                ; mirrored: 5 - dx
-        clc
-        adc #6
-:       asl
-        clc
-        adc bx
-        sta zx
-        iny
-        lda (sp),y
-        clc
-        adc yo
-        asl
-        sta tmp
-        lda #FEET-1
-        sec
-        sbc tmp
-        sta zy
-        iny
-        lda (sp),y
-        clc
-        adc f8
-        tax
-        lda COLTAB,x
-        sty tmp2
-        jsr blk
-        ldy tmp2
-        iny
-        jmp @l
-@done:  rts
-
-; 2x2 block of colour A at (zx, zy); erase=1 restores the background instead
-blk:    pha
-        lda zy
-        lsr
-        lsr
-        lsr
-        clc
-        adc #>SCREEN
-        sta ptr+1
-        lda zy
-        asl
-        asl
-        asl
-        asl
-        asl
-        ora zx
-        sta ptr
-        clc
-        adc #<(BG-SCREEN)
-        sta bp
-        lda ptr+1
-        adc #>(BG-SCREEN)
-        sta bp+1
-        pla
-        ldx erase
-        bne @e
-        ldy #0
-        sta (ptr),y
-        iny
-        sta (ptr),y
-        ldy #32
-        sta (ptr),y
-        iny
-        sta (ptr),y
-        rts
-@e:     ldy #0
-        lda (bp),y
-        sta (ptr),y
-        iny
-        lda (bp),y
-        sta (ptr),y
-        ldy #32
-        lda (bp),y
-        sta (ptr),y
-        iny
-        lda (bp),y
-        sta (ptr),y
-        rts
-
-; A = colour at (zx, zy)
-plot:   pha
-        lda zy
-        lsr
-        lsr
-        lsr
-        clc
-        adc #>SCREEN
-        sta ptr+1
-        lda zy
-        asl
-        asl
-        asl
-        asl
-        asl
-        ora zx
-        sta ptr
-        ldy #0
-        pla
-        sta (ptr),y
-        rts
-
-; health bars on row 1 (player left, computer right) and up to 4 round-win pips in the middle
-bars:   lda #1
-        sta zy
-        ldx #0
-@l:     lda #11
-        cpx HP
-        bcs :+
-        lda #5
-:       pha
-        txa
-        clc
-        adc #1
-        sta zx
-        pla
-        jsr plot
-        lda #11
-        cpx HP+1
-        bcs :+
-        lda #10
-:       pha
-        stx tmp
-        lda #30
-        sec
-        sbc tmp
-        sta zx
-        pla
-        jsr plot
-        inx
-        cpx #12
-        bne @l
-        ldx #0
-@p:     lda #11
-        cpx lvl
-        bcs :+
-        lda #7
-:       pha
-        txa
-        clc
-        adc #14
-        sta zx
-        pla
-        jsr plot
-        inx
-        cpx #4
-        bne @p
-        rts
-
-; paint the background (sky, NAND-gate moon, skyline, floor) and the HUD
-stage:  lda #<BG
-        sta bp
-        lda #>BG
-        sta bp+1
-        lda #<SCREEN
-        sta ptr
-        lda #>SCREEN
-        sta ptr+1
-        ldx #4
-        ldy #0
-:       lda (bp),y
-        sta (ptr),y
-        iny
-        bne :-
-        inc bp+1
-        inc ptr+1
-        dex
-        bne :-
-        jmp bars
-
 ; 16-bit Galois LFSR, returns new low byte in A
 rand:   lda rng
         asl
@@ -785,24 +512,6 @@ rand:   lda rng
 :       sta rng
         rts
 
-KOBITS: .byte %10010110, %10101001, %11001001, %10101001, %10010110
-BG:
-.include "fight_bg.inc"
 AIDLY:  .byte 5, 4, 3, 3, 2, 1          ; computer thinks every N ticks, by round
 AIBLK:  .byte 50, 90, 120, 150, 180, 210 ; chance (of 256) to block an attack, by round
 JUMPY:  .byte 0, 2, 3, 4, 5, 5, 4, 3, 2, 1
-; colour codes 0 body, 1 skin, 2 gloves, 3 legs, 4 hit flash; 8 per fighter
-COLTAB: .byte 3, 8, 7, 14, 1, 0, 0, 0
-        .byte 2, 8, 1, 12, 1, 0, 0, 0
-PLO:    .byte <P_STAND, <P_PUNCH, <P_KICK, <P_BLOCK, <P_HIT, <P_KO
-PHI:    .byte >P_STAND, >P_PUNCH, >P_KICK, >P_BLOCK, >P_HIT, >P_KO
-; poses: (dx, dy up from the feet, colour code) facing right, $FF ends
-.define HEAD  1,7,1, 2,7,1, 1,6,1, 2,6,1
-.define TORSO 1,5,0, 2,5,0, 1,4,0, 2,4,0, 1,3,0, 2,3,0
-.define LEGS  1,2,3, 2,2,3, 0,1,3, 3,1,3, 0,0,3, 3,0,3
-P_STAND: .byte HEAD, TORSO, 3,5,1, 3,4,2, LEGS, $FF
-P_PUNCH: .byte HEAD, TORSO, 3,5,1, 4,5,1, 5,5,2, 0,4,2, LEGS, $FF
-P_KICK:  .byte HEAD, TORSO, 3,5,2, 1,2,3, 1,1,3, 1,0,3, 0,0,3, 2,2,3, 3,2,3, 4,2,3, 5,2,2, $FF
-P_BLOCK: .byte HEAD, TORSO, 3,6,2, 3,5,2, 3,4,1, LEGS, $FF
-P_HIT:   .byte 0,7,1, 1,7,1, 0,6,1, 1,6,1, 1,5,4, 2,5,4, 1,4,4, 2,4,4, 1,3,4, 2,3,4, 0,5,1, LEGS, $FF
-P_KO:    .byte 0,0,1, 0,1,1, 1,0,0, 2,0,0, 3,0,0, 1,1,0, 2,1,0, 4,0,3, 5,0,3, $FF

@@ -22,6 +22,7 @@ int main(int argc,char**argv){
   }
   const char*pal=" .r.%G..`..#.@..";
   for(int y=0;y<32;y++){ for(int x=0;x<32;x++) putchar(pal[mem[0x200+y*32+x]&15]); putchar('\n'); }
+  for(int i=0;i<16;i++) printf("%02x", mem[0x600+i]); putchar('\n');
   printf("score=%d gameover=%d\n", mem[0xF8]|mem[0xF9]<<8, mem[0xFA]);
   return 0;
 }

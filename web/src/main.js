@@ -2,6 +2,7 @@ import { Console, replay } from './console.js';
 import { checkCycleOnChain } from './chain.js';
 import { ArcadePanel } from './arcade.js';
 import { connectWallet } from './wallet.js';
+import { drawVDP, VDP, SIZE } from './vdp.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id) || document.createElement('div');
@@ -41,9 +42,13 @@ let running = false, held = 0, last = performance.now(), lastCycles = 0, ended =
 const CLOCK_KHZ = 150; // fixed console clock: the same speed on every device, and what the contract's real-time limit assumes
 
 function draw() {
-  const m = machine.mem;
-  for (let k = 0; k < 1024; k++) { const c = rgb[m[0x200 + k] & 15]; img.data.set(c, k * 4); img.data[k * 4 + 3] = 255; }
-  ctx.putImageData(img, 0, 0);
+  const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] === 1, size = sprites ? SIZE : 32;
+  if (cv.width !== size) { cv.width = cv.height = size; cv.style.imageRendering = sprites ? 'auto' : ''; }
+  if (sprites) drawVDP(ctx, m, machine.score, machine.gameOver);
+  else {
+    for (let k = 0; k < 1024; k++) { const c = rgb[m[0x200 + k] & 15]; img.data.set(c, k * 4); img.data[k * 4 + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+  }
   $('score').textContent = machine.score;
   $('cycles').textContent = machine.cycle.toLocaleString();
   $('evals').textContent = (machine.cycle * chip.nand).toLocaleString();
