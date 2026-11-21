@@ -40,9 +40,11 @@
     <button id="share" class="share" hidden>Share score on X</button>
   </section>
   <section class="panel">
-    <div class="cart"><div class="label">Cartridge</div><div class="carts"><button data-cart="fight">NAND Fighter</button><button data-cart="snake">NAND Snake</button><button data-cart="rain">Gate Rain</button><button data-cart="stack">Gate Stack</button></div></div>
+    <div class="cart"><div class="label">Cartridge</div><div class="carts"><button data-cart="fight">NAND Fighter</button><button data-cart="snake">NAND Snake</button><button data-cart="rain">Gate Rain</button><button data-cart="stack">Gate Stack</button></div>
+      <div class="dev"><label class="file"><input id="file" type="file" accept=".bin,.s,.asm,application/octet-stream">Load .bin / .s</label><a href="studio.html" class="link">Open Cartridge Studio →</a><span id="loaded" class="hint"></span></div></div>
     <div class="tour" id="tour" hidden>
-      <div class="row"><div><div class="label">Tournament</div><div id="tname" class="value">-</div></div>
+      <select id="tsel" class="tsel" aria-label="Tournament"></select>
+      <div class="row"><div><div class="label">Tournament</div><div id="tname" class="value">-</div><div class="hint">Game: <span id="tgame">-</span></div></div>
         <div><div class="label">Prize</div><div id="prize" class="value mono">-</div></div>
         <div><div class="label">Ends in</div><div id="ends" class="value mono">-</div></div></div>
       <div class="actions">
@@ -52,6 +54,18 @@
       </div>
       <div id="wallet" class="hint"></div>
       <table class="board"><thead><tr><td>#</td><td>Player</td><td>Score</td><td>Status</td></tr></thead><tbody id="board"></tbody></table>
+    </div>
+    <div class="store" id="store" hidden>
+      <div class="label">Cartridge store <span class="hint">on X Layer · developers keep 85% of every sale</span></div>
+      <div id="slist" class="slist"></div>
+      <details><summary>Publish the inserted cartridge</summary>
+        <div class="form"><input id="pname" placeholder="Game name" maxlength="48"><input id="pprice" type="number" min="0" step="0.001" value="0.001" title="Price in OKB"><input id="psupply" type="number" min="0" step="1" value="0" title="Supply (0 = unlimited)">
+        <button id="publish">Publish on chain</button></div>
+        <div class="hint">Price in OKB, supply 0 = unlimited. The ROM is stored on chain, so tournaments verify against exactly this file.</div></details>
+      <details><summary>Sponsor a tournament</summary>
+        <div class="form"><select id="scart"></select><input id="sname" placeholder="Tournament name" maxlength="48"><input id="sprize" type="number" min="0" step="0.001" value="0.01" title="Prize in OKB"><input id="sdays" type="number" min="0.01" step="0.5" value="7" title="Days">
+        <button id="sponsor">Create &amp; fund</button></div>
+        <div class="hint">Prize in OKB, duration in days. Entry stays free; the winner is paid after disputes settle.</div></details>
     </div>
     <div class="grid">
       <div><div class="label">Score</div><div id="score" class="big">0</div></div>

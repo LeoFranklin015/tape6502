@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tape6502 Cartridge Studio: write 6502 games in your browser</title>
+<link rel="stylesheet" href="src/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%235be37d%22/%3E%3C/svg%3E">
+</head>
+<body class="studio">
+<header>
+  <div class="brand"><a href="./">TAPE<span>6502</span></a> <small>Cartridge Studio</small></div>
+  <div class="tag">Write 6502 assembly, assemble it in your browser and play it on the NAND-gate CPU. No install needed.</div>
+</header>
+<main>
+  <section class="editor">
+    <div class="bar">
+      <select id="example" aria-label="Example"><option value="template">Gem Dash (starter)</option><option value="snake">NAND Snake</option><option value="rain">Gate Rain</option><option value="stack">Gate Stack</option><option value="fight">NAND Fighter</option></select>
+      <button id="run" class="primary" title="Ctrl+Enter">Assemble &amp; run</button>
+      <button id="download">Download .bin</button>
+      <button id="toConsole">Play / publish in console</button>
+    </div>
+    <div class="code"><pre id="gutter" class="gutter" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="6502 source"></textarea></div>
+    <div id="status" class="status"></div>
+  </section>
+  <section class="console">
+    <div class="screen-wrap"><canvas id="screen" width="32" height="32"></canvas><div id="overlay" class="overlay">Assemble &amp; run (Ctrl+Enter)</div></div>
+    <div class="pad">
+      <div class="dpad"><button data-k="w" aria-label="Up">▲</button><button data-k="a" aria-label="Left">◀</button><button data-k="d" aria-label="Right">▶</button><button data-k="s" aria-label="Down">▼</button></div>
+      <button id="start" class="start">Space</button>
+    </div>
+    <div class="hint">Score <b id="score">0</b> · <span id="clock">0 kHz</span> · <span id="cycles">0</span> cycles · click the screen, then use the arrows/WASD and Space.</div>
+    <details class="ref" open><summary>Memory map</summary>
+      <table>
+        <tr><td>$0900</td><td>cartridge loads and starts here</td></tr>
+        <tr><td>$0200-$05FF</td><td>32×32 screen, one colour byte (0-15) per pixel</td></tr>
+        <tr><td>$0600-$060F</td><td>display chip (write 1 to $0600 for sprite mode; see docs)</td></tr>
+        <tr><td>$F0-$F3</td><td>random seed set by the console or tournament</td></tr>
+        <tr><td>$F8/$F9</td><td>score (low/high) &mdash; what tournaments verify</td></tr>
+        <tr><td>$FA</td><td>game over flag (non-zero ends a tournament run)</td></tr>
+        <tr><td>$FD</td><td>frame counter (+1 every 4,096 cycles)</td></tr>
+        <tr><td>$FE / $FF</td><td>key press counter / last key ('w','a','s','d',' ')</td></tr>
+      </table>
+      <div class="pal" id="pal"></div>
+    </details>
+  </section>
+</main>
+<script type="module" src="src/studio.js"></script>
+</body>
+</html>

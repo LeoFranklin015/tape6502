@@ -1,5 +1,6 @@
-// Deploy Tape6502Arcade and open a tournament. Updates web/assets/chain.json.
-// RPC=<rpc> [PRIVATE_KEY=<key>] [DAYS=7 WINDOW=600 TURN=300 BOND=0.0002 PRIZE=0.01 NAME=...] node tools/deploy-arcade.mjs
+// Deploy Tape6502Arcade and the Tape6502Cartridges store, publish the built-in cartridges, and open a tournament
+// on a store cartridge. Updates web/assets/chain.json.
+// RPC=<rpc> [PRIVATE_KEY=<key>] [REDEPLOY=1] [CART=fight DAYS=7 WINDOW=600 TURN=300 BOND=0.0002 PRIZE=0.01 NAME=...] node tools/deploy-arcade.mjs
 import fs from 'fs';
 import { ethers } from 'ethers';
 
@@ -8,21 +9,40 @@ const provider = new ethers.JsonRpcProvider(env.RPC || 'http://localhost:8545');
 const signer = env.PRIVATE_KEY ? new ethers.Wallet(env.PRIVATE_KEY, provider) : await provider.getSigner(0);
 const chainPath = 'web/assets/chain.json';
 const chain = JSON.parse(fs.readFileSync(chainPath));
-const art = JSON.parse(fs.readFileSync('contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json'));
+const load = (n) => JSON.parse(fs.readFileSync(`contracts/out/${n}.sol/${n}.json`));
+const art = load('Tape6502Arcade'), storeArt = load('Tape6502Cartridges');
 fs.writeFileSync('web/assets/arcade.abi.json', JSON.stringify(art.abi));
+fs.writeFileSync('web/assets/store.abi.json', JSON.stringify(storeArt.abi));
+const deploy = async (a, ...args) => (await new ethers.ContractFactory(a.abi, a.bytecode.object, signer).deploy(...args)).waitForDeployment();
 
-let arcade;
+// the built-in catalog, as published by the Tape6502 team: [cartridge file, store name, price in OKB, supply (0 = unlimited)]
+const CATALOG = [['fight', 'NAND Fighter', '0.002', 1000], ['stack', 'Gate Stack', '0.001', 0], ['snake', 'NAND Snake', '0', 0],
+  ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash (starter kit)', '0', 0]];
+
+let arcade, store;
 if (chain.arcade && !env.REDEPLOY) arcade = new ethers.Contract(chain.arcade, art.abi, signer);
 else {
-  arcade = await (await new ethers.ContractFactory(art.abi, art.bytecode.object, signer).deploy(chain.circuits, chain.circuitId)).waitForDeployment();
+  arcade = await deploy(art, chain.circuits, chain.circuitId);
   chain.arcade = await arcade.getAddress();
+  chain.arcadeBlock = await provider.getBlockNumber();
   console.log('deployed arcade', chain.arcade);
 }
+if (chain.store && !env.REDEPLOY) store = new ethers.Contract(chain.store, storeArt.abi, signer);
+else {
+  store = await deploy(storeArt);
+  chain.store = await store.getAddress();
+  chain.storeBlock = await provider.getBlockNumber();
+  console.log('deployed cartridge store', chain.store);
+  for (const [file, name, price, supply] of CATALOG) {
+    await (await store.publish(name, fs.readFileSync(`games/build/${file}.bin`), ethers.parseEther(price), supply)).wait();
+    console.log(`published ${name} at ${price} OKB`);
+  }
+}
+const cartId = CATALOG.findIndex(([f]) => f === (env.CART || 'fight'));
 const now = (await provider.getBlock('latest')).timestamp;
-const cart = fs.readFileSync(`games/build/${env.CART || 'fight'}.bin`);
-const rc = await (await arcade.createTournament(env.NAME || 'NAND Fighter Cup #1', cart, now - 5, now + Math.round(+(env.DAYS || 7) * 86400),
-  +(env.WINDOW || 600), +(env.TURN || 300), ethers.parseEther(env.BOND || '0.0002'), { value: ethers.parseEther(env.PRIZE || '0.01') })).wait();
+const rc = await (await arcade.createTournamentFromStore(env.NAME || 'NAND Fighter Cup #1', chain.store, cartId, now - 5,
+  now + Math.round(+(env.DAYS || 7) * 86400), +(env.WINDOW || 600), +(env.TURN || 300), ethers.parseEther(env.BOND || '0.0002'),
+  { value: ethers.parseEther(env.PRIZE || '0.01') })).wait();
 chain.tournamentId = Number(arcade.interface.parseLog(rc.logs.find((l) => l.address.toLowerCase() === chain.arcade.toLowerCase())).args.tid);
-chain.arcadeBlock = chain.arcadeBlock || rc.blockNumber;
 fs.writeFileSync(chainPath, JSON.stringify(chain, null, 2) + '\n');
-console.log('tournament', chain.tournamentId, 'created; chain.json updated');
+console.log('tournament', chain.tournamentId, 'created on store cartridge', cartId, '; chain.json updated');

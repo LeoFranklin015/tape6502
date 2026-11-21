@@ -3,6 +3,8 @@ import { checkCycleOnChain } from './chain.js';
 import { ArcadePanel } from './arcade.js';
 import { connectWallet } from './wallet.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
+import { StorePanel } from './store.js';
+import { assemble } from './asm.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id) || document.createElement('div');
@@ -15,6 +17,10 @@ const CARTS = {
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
 };
+const MAX_CART = 0xF600 - 0x100;
+const LOCAL_HINT = 'Your cartridge. Arrows/WASD and Space are sent to $FF; $FE counts presses (see the dev kit docs).';
+// a cartridge built in the Cartridge Studio is handed over through localStorage (?cart=local)
+try { const b = localStorage.getItem('tape6502.local'); if (b) { const { name, hex } = JSON.parse(b); CARTS.local = { title: name, hint: LOCAL_HINT, bytes: Uint8Array.from(hex.match(/../g) || [], (h) => parseInt(h, 16)) }; } } catch {}
 const loadCart = async (name) => (CARTS[name].bytes ||= new Uint8Array(await (await fetch(`assets/${name}.bin`)).arrayBuffer()));
 let cartName = CARTS[new URLSearchParams(location.search).get('cart')] ? new URLSearchParams(location.search).get('cart') : 'fight';
 const [chip, cart0, chain] = await Promise.all([
@@ -86,11 +92,41 @@ $('screen').addEventListener('touchend', (e) => {
   press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w'));
 });
 
-function useCart(name, bytes, s = seed()) {
-  cartName = name; cart = bytes; machine = new Console(chip, bytes, s); running = false; ended = false;
+function useCart(name, bytes, s = seed(), meta = CARTS[name] || { title: 'Tournament cartridge', hint: LOCAL_HINT }) {
+  cartName = name; cart = bytes; machine = new Console(chip, bytes, s); running = false; ended = false; cartMeta = meta;
   document.querySelectorAll('.carts button').forEach((b) => b.classList.toggle('on', b.dataset.cart === name));
-  $('hint').textContent = (CARTS[name] || CARTS.snake).hint; $('share').hidden = true;
-  $('overlay').innerHTML = `<div>${(CARTS[name] || { title: 'Tournament cartridge' }).title}<br>Press Space or tap Start</div>`; $('overlay').classList.remove('hidden');
+  $('hint').textContent = meta.hint || LOCAL_HINT; $('share').hidden = true;
+  $('loaded').textContent = CARTS[name] && name !== 'local' ? '' : `Inserted: ${meta.title} (${bytes.length} bytes)`;
+  $('overlay').innerHTML = `<div>${escHtml(meta.title)}<br>Press Space or tap Start</div>`; $('overlay').classList.remove('hidden');
+}
+const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let cartMeta = CARTS[cartName];
+const builtinName = (bytes) => Object.keys(CARTS).find((k) => k !== 'local' && CARTS[k].bytes && CARTS[k].bytes.length === bytes.length && CARTS[k].bytes.every((v, i) => v === bytes[i]));
+const playLocal = (bytes, title) => { const b = builtinName(bytes); useCart(b || 'local', bytes, seed(), b ? CARTS[b] : { title, hint: LOCAL_HINT }); };
+
+// Load .bin (raw cartridge at $0900) or .s (assembled in the browser) from disk or by dropping it on the screen
+async function loadFile(f) {
+  if (arcade?.entry) return log('Finish your tournament run first.', 'bad');
+  if (!f) return;
+  let bytes;
+  if (/\.(s|asm)$/i.test(f.name)) {
+    if (f.size > 1 << 20) return log(`${f.name} is too large.`, 'bad');
+    const inc = await fetch('assets/games/console.inc').then((r) => r.text());
+    const r = assemble(await f.text(), { file: f.name, include: (n) => (n === 'console.inc' ? inc : null) });
+    if (r.errors.length) return log(`${f.name}: ${r.errors.slice(0, 5).map((e) => `line ${e.line}: ${e.msg}`).join('; ')}`, 'bad');
+    bytes = r.bytes;
+  } else bytes = new Uint8Array(await f.arrayBuffer());
+  if (!bytes.length) return log(`${f.name} is empty.`, 'bad');
+  if (bytes.length > MAX_CART) return log(`${f.name} is ${bytes.length.toLocaleString()} bytes; cartridges must fit in ${MAX_CART.toLocaleString()} bytes ($0900-$FDFF).`, 'bad');
+  playLocal(bytes, f.name.replace(/\.[^.]+$/, ''));
+  log(`Inserted ${f.name} (${bytes.length.toLocaleString()} bytes) at $0900. Press Space to boot it.`, 'ok');
+}
+$('file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+const wrap = document.querySelector('.screen-wrap');
+if (!EMBED && wrap) {
+  wrap.addEventListener('dragover', (e) => { e.preventDefault(); wrap.classList.add('drop'); });
+  wrap.addEventListener('dragleave', () => wrap.classList.remove('drop'));
+  wrap.addEventListener('drop', (e) => { e.preventDefault(); wrap.classList.remove('drop'); loadFile(e.dataTransfer.files[0]); });
 }
 document.querySelectorAll('.carts button').forEach((b) => b.addEventListener('click', async () => {
   if (arcade?.entry) return log('Finish your tournament run first.', 'bad');
@@ -98,9 +134,10 @@ document.querySelectorAll('.carts button').forEach((b) => b.addEventListener('cl
 }));
 document.querySelectorAll('.carts button').forEach((b) => b.classList.toggle('on', b.dataset.cart === cartName));
 $('hint').textContent = CARTS[cartName].hint;
+if (cartName === 'local') useCart('local', cart, seed(), CARTS.local);
 $('share').addEventListener('click', () => {
-  const text = `I scored ${machine.score} in ${CARTS[cartName]?.title || 'a Tape6502 game'} on a 6502 built from ${chip.nand.toLocaleString()} NAND gates and taped out on X Layer. Beat me:`;
-  open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname.replace(/embed\.html$/, '') + '?cart=' + cartName)}`, '_blank', 'noopener');
+  const text = `I scored ${machine.score} in ${cartMeta?.title || 'a Tape6502 game'} on a 6502 built from ${chip.nand.toLocaleString()} NAND gates and taped out on X Layer. Beat me:`;
+  open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname.replace(/embed\.html$/, '') + (CARTS[cartName] && cartName !== 'local' ? '?cart=' + cartName : ''))}`, '_blank', 'noopener');
 });
 
 $('verify').addEventListener('click', () => {
@@ -126,16 +163,26 @@ $('chain').addEventListener('click', async () => {
   running = wasRunning;
 });
 
-let arcade = null;
+let arcade = null, store = null, wallet = null;
+const getWallet = async () => (wallet ||= await connectWallet(chain));
 if (chain.arcade && !EMBED) {
   const abi = await fetch('assets/arcade.abi.json').then((r) => r.json());
   $('tour').hidden = false;
-  const el = Object.fromEntries(['enter', 'submit', 'cheat', 'wallet', 'board', 'tname', 'prize', 'ends'].map((k) => [k, $(k)]));
-  arcade = new ArcadePanel({ chain, abi, chip, cart, el, log, connect: connectWallet, onSeed: (seed, bytes) => {
-    const name = Object.keys(CARTS).find((k) => CARTS[k].bytes && CARTS[k].bytes.length === bytes.length && CARTS[k].bytes.every((v, i) => v === bytes[i])) || 'tournament';
-    useCart(name, bytes, seed);
+  const el = Object.fromEntries(['enter', 'submit', 'cheat', 'wallet', 'board', 'tname', 'prize', 'ends', 'tsel', 'tgame'].map((k) => [k, $(k)]));
+  arcade = new ArcadePanel({ chain, abi, chip, cart, el, log, connect: getWallet, cartName: (id) => store?.nameOf(id), onSeed: (seed, bytes, game) => {
+    const b = builtinName(bytes);
+    useCart(b || 'tournament', bytes, seed, b ? CARTS[b] : { title: game, hint: LOCAL_HINT });
     $('overlay').innerHTML = '<div>Tournament run ready<br>Press Space or tap Start</div>';
   } });
+  if (chain.store) {
+    $('store').hidden = false;
+    const el2 = Object.fromEntries(['slist', 'publish', 'pname', 'pprice', 'psupply', 'sponsor', 'scart', 'sname', 'sprize', 'sdays'].map((k) => [k, $(k)]));
+    el2.list = el2.slist;
+    store = new StorePanel({ chain, abi: await fetch('assets/store.abi.json').then((r) => r.json()), arcadeAbi: abi, el: el2, log, wallet: getWallet,
+      current: () => ({ bytes: cart, title: cartMeta?.title || 'My game' }),
+      play: (bytes, title) => { if (arcade?.entry) return log('Finish your tournament run first.', 'bad'); playLocal(bytes, title); },
+      onTournament: (tid) => arcade.setTournament(tid) });
+  }
 }
 
 draw();

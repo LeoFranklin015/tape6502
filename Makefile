@@ -2,7 +2,7 @@
 YOSYS ?= yowasp-yosys
 FORGE ?= $(shell command -v forge || echo $(HOME)/.foundry/bin/forge)
 
-CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin games/build/fight.bin
+CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin games/build/fight.bin games/build/template.bin
 
 all: netlist/cpu.tape.json $(CARTS) web-assets
 
@@ -19,8 +19,8 @@ games/build/%.bin: games/%.s games/console.inc games/console.cfg
 	mkdir -p games/build && ca65 $< -o games/build/$*.o && ld65 -C games/console.cfg games/build/$*.o -o $@
 
 web-assets: netlist/cpu.tape.json $(CARTS)
-	mkdir -p web/assets && cp netlist/cpu.tape.json $(CARTS) web/assets/
-	cd contracts && $(FORGE) build >/dev/null && node -e "const a=require('./out/Tape6502Arcade.sol/Tape6502Arcade.json');require('fs').writeFileSync('../web/assets/arcade.abi.json',JSON.stringify(a.abi))"
+	mkdir -p web/assets/games && cp netlist/cpu.tape.json $(CARTS) web/assets/ && cp games/*.s games/console.inc web/assets/games/
+	cd contracts && $(FORGE) build >/dev/null && node -e "for(const n of ['Tape6502Arcade','Tape6502Cartridges'])require('fs').writeFileSync('../web/assets/'+(n==='Tape6502Arcade'?'arcade':'store')+'.abi.json',JSON.stringify(require('./out/'+n+'.sol/'+n+'.json').abi))"
 
 build/klaus: test/klaus.c build/tape_step.h
 	gcc -O1 -Ibuild -o $@ test/klaus.c
@@ -35,8 +35,10 @@ hw/6502_functional_test.bin:
 test-klaus: build/klaus hw/6502_functional_test.bin
 	./build/klaus hw/6502_functional_test.bin 3469
 
-test: build/run_cart games/build/snake.bin
+test: build/run_cart $(CARTS)
 	node test/js-vs-native.mjs
+	node test/asm-vs-ca65.mjs
+	node test/template-bot.mjs
 
 # Ask the taped-out circuit (web/assets/chain.json) to compute cycles and compare bit for bit
 test-chain:
@@ -48,5 +50,6 @@ contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json: contracts/src/Tape6502Arca
 # Tournament + honest claim + cheating claim + disputes settled by one on-chain cycle (needs a fork with the circuit)
 test-arcade: contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json
 	RPC=$${RPC:-http://localhost:8545} node test/arcade-e2e.mjs
+	RPC=$${RPC:-http://localhost:8545} node test/store-e2e.mjs
 
 .PHONY: all web-assets test test-klaus test-chain test-arcade

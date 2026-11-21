@@ -5,8 +5,10 @@ const STATUS = ['', 'Pending', 'Disputed', 'Verified', 'Rejected'];
 const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
 
 export class ArcadePanel {
-  constructor({ chain, abi, chip, cart, el, log, connect, onSeed }) {
-    Object.assign(this, { chain, abi, chip, cart, el, log, connect, onSeed });
+  constructor({ chain, abi, chip, cart, el, log, connect, onSeed, cartName = () => null }) {
+    Object.assign(this, { chain, abi, chip, cart, el, log, connect, onSeed, cartName });
+    this.tcount = 0;
+    if (el.tsel) el.tsel.onchange = () => this.setTournament(+el.tsel.value);
     this.read = new ethers.Contract(chain.arcade, abi, new ethers.JsonRpcProvider(new URL(chain.rpc, location.href).href, chain.chainId, { staticNetwork: true }));
     this.wallet = null; this.entry = null; this.myClaims = new Set();
     this.worker = new Worker('src/prover-worker.js', { type: 'module' }); this.reqs = new Map(); this.reqId = 0;
@@ -15,6 +17,15 @@ export class ArcadePanel {
     el.submit.onclick = () => this.submit().catch((e) => log(`Submit failed: ${e.shortMessage || e.message}`, 'bad'));
     if (chain.fork) { el.cheat.hidden = false; el.cheat.onclick = () => this.sendCheater(); }
     this.refresh(); setInterval(() => this.refresh().catch(() => {}), 2000);
+  }
+  setTournament(tid) {
+    if (this.entry) { this.el.tsel.value = String(this.chain.tournamentId); return this.log('Finish your tournament run first.', 'bad'); }
+    this.chain.tournamentId = tid; this.el.tsel.value = String(tid); this.el.board.innerHTML = '';
+    this.refresh().catch(() => {});
+  }
+  async gameOf(tid) {
+    const id = Number(await this.read.storeCartId(tid));
+    return id ? (this.cartName(id - 1) || `store cartridge #${id - 1}`) : 'uploaded cartridge';
   }
   call(type, data) { const id = ++this.reqId; return new Promise((res, rej) => { this.reqs.set(id, { res, rej }); this.worker.postMessage({ type, id, ...data }); }); }
   async ensureWallet() {
@@ -29,7 +40,7 @@ export class ArcadePanel {
     this.entry = { id: ev.args.entryId, seed: Number(ev.args.seed), cart: ethers.getBytes(await this.read.cartOf(this.chain.tournamentId)) };
     this.log(`Entry #${this.entry.id}, seed 0x${this.entry.seed.toString(16)} from block ${rc.blockNumber}. Your run counts from now: press Space.`, 'ok');
     this.el.enter.disabled = true;
-    this.onSeed(this.entry.seed, this.entry.cart);
+    this.onSeed(this.entry.seed, this.entry.cart, await this.gameOf(this.chain.tournamentId));
   }
   gameOver(machine) {
     if (!this.entry) return;
@@ -66,6 +77,16 @@ export class ArcadePanel {
   async refresh() {
     const tid = this.chain.tournamentId, t = await this.read.tournament(tid), ids = await this.read.claimsOf(tid);
     this.el.tname.textContent = t.name;
+    if (this.el.tsel) {
+      const n = Number(await this.read.tournamentCount());
+      if (n !== this.tcount || this.el.tsel.options.length !== n) {
+        this.tcount = n;
+        const names = await Promise.all([...Array(n).keys()].map(async (i) => `#${i} ${(await this.read.tournament(i)).name} · ${await this.gameOf(i)}`));
+        this.el.tsel.innerHTML = names.map((x, i) => `<option value="${i}">${x.replace(/[&<>]/g, '')}</option>`).join('');
+      }
+      this.el.tsel.value = String(tid);
+      this.el.tgame.textContent = await this.gameOf(tid);
+    }
     if (this.wallet) {
       const used = Number(await this.read.tries(tid, this.wallet.address)), max = Number(await this.read.MAX_TRIES());
       this.el.wallet.textContent = `${this.wallet.kind}: ${short(this.wallet.address)} · ${max - used} of ${max} entries left`;

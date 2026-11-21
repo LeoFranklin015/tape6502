@@ -6,7 +6,9 @@
   "circuits": "0xd47c1a47d809438d66fd472cd2a30392ace4e581",
   "transistors": "0x32D7B2566D1Ef037621a97bc854D5bCA963e8848",
   "circuitId": 1,
-  "arcade": "0x4c5859f0F772848b2D91F1D83E2Fe57935348029",
+  "arcade": "0xCD8a1C3ba11CF5ECfa6267617243239504a98d90",
   "tournamentId": 0,
-  "arcadeBlock": 76471309
+  "arcadeBlock": 76471724,
+  "store": "0x82e01223d51Eb87e16A03E24687EDF0F294da6f1",
+  "storeBlock": 76471725
 }

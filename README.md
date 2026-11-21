@@ -13,6 +13,8 @@ A MOS 6502 (the CPU of the NES, Apple II and C64) built only from TapeOut NAND g
 - `hw/` synthesis script (Yosys + ABC to NAND/DFF)
 - `tools/blif2tape.mjs` BLIF to TapeOut netlist bytes; `tools/tape2c.mjs` netlist to a C step function
 - `games/` cartridges in 6502 assembly (`console.inc` is the memory map): `snake.s` (NAND Snake), `rain.s` (Gate Rain), `fight.s` (NAND Fighter, you against a computer fighter that also runs on the chip; `node test/fight-bot.mjs`), `stack.s` (Gate Stack, falling blocks; `node test/stack-bot.mjs` plays it with a greedy bot)
+- **Make your own game:** see [DEVKIT.md](DEVKIT.md). `games/template.s` (Gem Dash) is the starter cartridge, `web/studio.html` is the in-browser editor/assembler (`web/src/asm.js`, byte-identical to ca65 on every cartridge), `tools/run-cart.mjs` runs a `.s`/`.bin` headless, and the console loads local `.bin`/`.s` files
+- `contracts/src/Tape6502Cartridges.sol` cartridge store: publish a ROM with price and supply, buy (85% developer / 15% platform), transfer; `Tape6502Arcade.createTournamentFromStore` runs a tournament on a published cartridge
 - `tools/card.html` source of the share image `web/assets/card.png`
 - `web/` the console: `src/tapecpu.js` netlist simulator, `src/console.js` memory bus and replay, `src/chain.js` on-chain cycle check
 - `test/` native runners and the JS-vs-native cross-check
@@ -28,7 +30,7 @@ Requires `pip install yowasp-yosys`, `cc65`, `gcc`, Node 18+.
 ```
 git submodule update --init
 make all          # synthesize, build netlist, build cartridges, copy web assets
-make test         # browser simulator vs native simulator on recorded games
+make test         # browser vs native simulator, in-browser assembler vs ca65, template bot
 make test-klaus   # full 6502 functional test on the netlist (~2 min)
 npm start         # serve web/ on :8080
 ```

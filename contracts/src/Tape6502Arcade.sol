@@ -6,6 +6,10 @@ interface ITapeCircuits {
         external view returns (bytes memory newState, bytes memory outputs);
 }
 
+interface ICartStore {
+    function romOf(uint256 id) external view returns (bytes memory);
+}
+
 /// @title Tape6502 Arcade
 /// @notice Skill tournaments for games running on a 6502 taped out as a TapeOut NAND circuit.
 /// Scores are optimistic: anyone can challenge a claim, the two sides bisect the game down to a single
@@ -111,8 +115,25 @@ contract Tape6502Arcade {
 
     // ------------------------------------------------------------------ tournaments
 
+    /// Which store cartridge a tournament runs (store address and cartridge id + 1; 0 = uploaded directly).
+    mapping(uint256 => address) public cartStore;
+    mapping(uint256 => uint256) public storeCartId;
+
     function createTournament(string calldata name, bytes calldata cart, uint64 start, uint64 end,
         uint64 challengeWindow, uint64 turnTimeout, uint128 bond) external payable returns (uint256 tid) {
+        tid = _create(name, cart, start, end, challengeWindow, turnTimeout, bond);
+    }
+
+    /// Run a tournament on a cartridge published in a Tape6502Cartridges store.
+    function createTournamentFromStore(string calldata name, ICartStore store, uint256 cartId, uint64 start, uint64 end,
+        uint64 challengeWindow, uint64 turnTimeout, uint128 bond) external payable returns (uint256 tid) {
+        tid = _create(name, store.romOf(cartId), start, end, challengeWindow, turnTimeout, bond);
+        cartStore[tid] = address(store);
+        storeCartId[tid] = cartId + 1;
+    }
+
+    function _create(string memory name, bytes memory cart, uint64 start, uint64 end,
+        uint64 challengeWindow, uint64 turnTimeout, uint128 bond) internal returns (uint256 tid) {
         require(end > start && end > block.timestamp, "bad window");
         require(cart.length > 0 && cart.length <= 0xF600 - 0x100, "bad cart");
         require(challengeWindow > 0 && turnTimeout > 0, "bad timeouts");
