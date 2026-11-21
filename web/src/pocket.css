@@ -26,8 +26,7 @@
 .pk-screen{all:unset;position:relative;display:block;cursor:pointer;line-height:0}
 .pk-screen canvas{width:100%;aspect-ratio:1;display:block;background:#07041f;border-radius:3px}
 .pk-screen:focus-visible{outline:2px solid #2fb3a6;outline-offset:3px}
-.pk-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0d0b10;background:#c9a227;padding:6px 9px;white-space:nowrap;animation:pk-blink 1.6s steps(2,end) infinite}
-@keyframes pk-blink{50%{opacity:.35}}
+.pk-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0d0b10;background:#c9a227;padding:6px 9px;white-space:nowrap}
 .pk-brand{font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.22em;color:#8a8194;margin-top:10px}.pk-brand b{font-weight:400;color:#c9a227}
 .pk-controls{position:relative;flex:1}
 .pk-controls button{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}

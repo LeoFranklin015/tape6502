@@ -40,6 +40,10 @@ export function mountPocket(root, { onFrame } = {}) {
   const heat = new Float32Array(4096), prev = new Uint8Array(4096);
   fetch(new URL('../assets/cpu.tape.json', import.meta.url)).then((r) => r.json()).then((c) => { ops = Uint8Array.from(decodeNetlist(c.netlist, c.nIn).els, (e) => e.op); side = Math.ceil(Math.sqrt(ops.length)); die.width = die.height = side * 4; });
 
+  let live = false;
+  const poster = new Image();
+  poster.onload = () => { if (!live) { g.imageSmoothingEnabled = false; g.drawImage(poster, 0, 0, 256, 256); } };
+  poster.src = new URL('../assets/thumbs/fight.png', import.meta.url).href;
   const w = new Worker(new URL('./pocket-worker.js', import.meta.url), { type: 'module' });
   const send = (msg) => w.postMessage(msg);
   const setMode = (p) => { playing = p; root.classList.toggle('is-playing', p); q('[data-mode]').textContent = p ? 'Live' : 'Demo'; q('[data-hint]').hidden = p; };
@@ -47,6 +51,7 @@ export function mountPocket(root, { onFrame } = {}) {
   const press = (k) => { if (!playing) return start(); send({ type: 'key', k: k.charCodeAt(0) }); };
 
   w.onmessage = ({ data }) => {
+    live = true;
     mem.set(data.mem, 0x200);
     if (data.cart !== cart) { cart = data.cart; q('[data-title]').textContent = TITLES[cart]; }
     if (mem[VDP.MODE] >= 1 && mem[VDP.MODE] <= 3) { g.imageSmoothingEnabled = true; drawVDP(g, mem, data.score, data.over); }

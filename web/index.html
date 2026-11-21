@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d0b10">
+<meta name="theme-color" content="#121114">
 <title>Tape6502 Pocket | The handheld with a NAND-gate CPU</title>
 <meta name="description" content="A 6502 CPU built from 2,978 TapeOut NAND gates and taped out on X Layer. Play original games, enter free tournaments, and every score can be proven by the chip on chain.">
 <meta property="og:title" content="Tape6502: the chain is the referee">
@@ -23,120 +23,138 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%224%22 y=%221%22 width=%228%22 height=%2214%22 rx=%222%22 fill=%22%23e6dfcb%22/%3E%3Crect x=%225%22 y=%222.5%22 width=%226%22 height=%225%22 fill=%22%231b1720%22/%3E%3Ccircle cx=%2210%22 cy=%2211%22 r=%221.2%22 fill=%22%23b8733a%22/%3E%3C/svg%3E">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top"><a class="mark" href="./">TAPE6502</a>
-  <nav aria-label="Sections"><a href="#versus">Games</a><a href="#system">System</a><a href="#referee">Referee</a><a href="#build">Developers</a></nav>
-  <a href="play.html" class="top-cta">Open the arcade</a></header>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap top-in">
+  <a class="mark" href="./">Tape6502</a>
+  <nav aria-label="Sections"><a href="#games" data-i18n="navGames">Games</a><a href="#cpu" data-i18n="navCpu">The CPU</a><a href="#tournaments" data-i18n="navTour">Tournaments</a><a href="#build" data-i18n="navBuild">Make a cartridge</a></nav>
+  <div class="top-end">
+    <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button></div>
+    <a href="play.html" class="btn btn-2 btn-s" data-i18n="arcade">Open the arcade</a>
+  </div>
+</div></header>
 <main id="main">
 
-<section class="hero">
+<section class="hero"><div class="wrap hero-in">
   <div class="hero-copy">
-    <h1><span>Tape6502</span> Pocket</h1>
-    <p class="hero-line">A handheld console whose CPU is 2,978 NAND gates, and whose tournament scores are settled on X&nbsp;Layer by that same circuit.</p>
-    <div class="ctas"><button class="btn" id="playHere">Play it now</button><a class="link" href="#referee">Watch a cheater get caught</a></div>
+    <h1>Tape6502 Pocket</h1>
+    <p class="lead" data-i18n="heroLine">A handheld console whose CPU is 2,978 NAND gates. Tournament scores are settled on X&nbsp;Layer by the same circuit.</p>
+    <div class="ctas"><button class="btn btn-1" id="playHere" data-i18n="play">Play it now</button><a class="btn btn-2" href="#tournaments" data-i18n="watch">Watch a cheater get caught</a></div>
   </div>
-  <div class="stage">
-    <div class="pk is-landing" id="pocket"><div class="pk-shadow"></div></div>
+  <div class="stage"><div class="pk is-landing" id="pocket"><div class="pk-shadow"></div></div></div>
+  <div class="meter" aria-live="off">
+    <p class="meter-now"><span class="live" aria-hidden="true"></span><span data-i18n="running">Running in this tab:</span> <b id="now">NAND Fighter</b></p>
+    <dl>
+      <div><dt data-i18n="cycles">cycles</dt><dd id="cyc">0</dd></div>
+      <div><dt data-i18n="evals">gate evaluations</dt><dd id="ev">0</dd></div>
+      <div><dt data-i18n="speed">kHz in this tab</dt><dd id="spd">–</dd></div>
+    </dl>
+    <button id="flip" class="btn btn-2 btn-s" data-i18n="flip">Turn it over</button>
   </div>
-  <div class="readout" aria-live="off">
-    <p><span class="dot" aria-hidden="true"></span>Running in this tab: <b id="now">NAND Fighter</b></p>
-    <p><span id="cyc">0</span> cycles</p>
-    <p><span id="ev">0</span> gate evaluations</p>
-    <p><button id="flip" class="link">Turn it over</button></p>
-  </div>
-</section>
+</div></section>
 
-<section class="versus" id="versus">
-  <div class="vs-head">
-    <h2>Two players.<br>One chip.</h2>
-    <p>The arcade started with duels. These five are ours, written from scratch in 6502 assembly, and the opponent across the screen is the same NAND-gate CPU that runs the game.</p>
+<section id="games"><div class="wrap">
+  <h2 data-i18n="navGames">Games</h2>
+  <p class="lead" data-i18n="gamesLine">13 cartridges, written from scratch in 6502 assembly. Five play two players on one Pocket. Pick one to put it in the Pocket.</p>
+  <ul class="carts">
+    <li><button data-cart="fight"><img src="assets/thumbs/fight.png" alt="" width="128" height="128" loading="lazy"><b>NAND Fighter</b><span><span data-i18n="g_fight">Fighting</span><em data-i18n="twoP">1–2 players</em></span></button></li>
+    <li><button data-cart="volley"><img src="assets/thumbs/volley.png" alt="" width="128" height="128" loading="lazy"><b>Gate Volley</b><span><span data-i18n="g_volley">Paddle duel</span><em data-i18n="twoP">1–2 players</em></span></button></li>
+    <li><button data-cart="tanks"><img src="assets/thumbs/tanks.png" alt="" width="128" height="128" loading="lazy"><b>Gate Tanks</b><span><span data-i18n="g_tanks">Tank duel</span><em data-i18n="twoP">1–2 players</em></span></button></li>
+    <li><button data-cart="four"><img src="assets/thumbs/four.png" alt="" width="128" height="128" loading="lazy"><b>Gate Four</b><span><span data-i18n="g_four">Four in a row</span><em data-i18n="twoP">1–2 players</em></span></button></li>
+    <li><button data-cart="reversi"><img src="assets/thumbs/reversi.png" alt="" width="128" height="128" loading="lazy"><b>Gate Reversi</b><span><span data-i18n="g_reversi">Disc flipping</span><em data-i18n="twoP">1–2 players</em></span></button></li>
+    <li><button data-cart="climber"><img src="assets/thumbs/climber.png" alt="" width="128" height="128" loading="lazy"><b>Gate Climber</b><span><span data-i18n="g_climber">Ladders and drums</span></span></button></li>
+    <li><button data-cart="breaker"><img src="assets/thumbs/breaker.png" alt="" width="128" height="128" loading="lazy"><b>Gate Breaker</b><span><span data-i18n="g_breaker">Brick breaker</span></span></button></li>
+    <li><button data-cart="invaders"><img src="assets/thumbs/invaders.png" alt="" width="128" height="128" loading="lazy"><b>Gate Invaders</b><span><span data-i18n="g_invaders">Fixed shooter</span></span></button></li>
+    <li><button data-cart="maze"><img src="assets/thumbs/maze.png" alt="" width="128" height="128" loading="lazy"><b>Gate Chase</b><span><span data-i18n="g_maze">Maze chase</span></span></button></li>
+    <li><button data-cart="stack"><img src="assets/thumbs/stack.png" alt="" width="128" height="128" loading="lazy"><b>Gate Stack</b><span><span data-i18n="g_stack">Falling blocks</span></span></button></li>
+    <li><button data-cart="snake"><img src="assets/thumbs/snake.png" alt="" width="128" height="128" loading="lazy"><b>Snake</b><span><span data-i18n="g_snake">Eat and grow</span></span></button></li>
+    <li><button data-cart="rain"><img src="assets/thumbs/rain.png" alt="" width="128" height="128" loading="lazy"><b>Gate Rain</b><span><span data-i18n="g_rain">Dodger</span></span></button></li>
+    <li><button data-cart="template"><img src="assets/thumbs/template.png" alt="" width="128" height="128" loading="lazy"><b>Gem Dash</b><span><span data-i18n="g_template">Starter kit</span></span></button></li>
+  </ul>
+</div></section>
+
+<section id="cpu"><div class="wrap">
+  <h2 data-i18n="navCpu">The CPU</h2>
+  <p class="lead" data-i18n="cpuLine">The 6502 from the NES and Apple II, rebuilt from TapeOut NAND gates and latches.</p>
+  <div class="cpu">
+    <figure class="diagram" aria-label="Block diagram of the Tape6502 CPU">
+      <div class="mod mod-core">
+        <p class="mod-h"><span data-i18n="coreMod">cpu module</span><span class="num">2,650 <span data-i18n="gates">gates</span> · 131 <span data-i18n="latches">latches</span></span></p>
+        <div class="blocks">
+          <div class="blk"><b data-i18n="regs">Registers</b><span data-i18n="regsSub">A · X · Y · S · P · PC</span></div>
+          <div class="blk"><b data-i18n="dec">Decoder</b><span data-i18n="decSub">opcode → micro-ops</span></div>
+          <div class="blk"><b data-i18n="ctl">Control</b><span data-i18n="ctlSub">cycle state machine</span></div>
+        </div>
+      </div>
+      <div class="mod mod-alu">
+        <p class="mod-h"><span data-i18n="aluMod">ALU module</span><span class="num">340 <span data-i18n="gates">gates</span> · 13 <span data-i18n="latches">latches</span></span></p>
+        <div class="blocks"><div class="blk"><b data-i18n="alu">ALU</b><span data-i18n="aluSub">add · logic · shift · BCD</span></div></div>
+      </div>
+      <div class="bus"><span data-i18n="abus">address bus, 16-bit</span><span data-i18n="dbus">data bus, 8-bit</span></div>
+      <div class="memory" data-i18n="mem">Memory and cartridge, 64 KB</div>
+      <figcaption data-i18n="modNote">Registers, decoder and control share one Verilog module, so they are counted together. Module counts come from a hierarchical synthesis (340 + 2,650 = 2,990); the flattened netlist used on chain has 2,978.</figcaption>
+    </figure>
+    <dl class="facts">
+      <div><dt data-i18n="fNand">NAND gates</dt><dd>2,978</dd></div>
+      <div><dt data-i18n="fLatch">Latches</dt><dd>143</dd></div>
+      <div><dt data-i18n="fNet">TapeOut netlist</dt><dd>21.4 KB</dd></div>
+      <div><dt data-i18n="fTest">Klaus Dormann 6502 functional test</dt><dd data-i18n="fPass">Passed, 96M cycles</dd></div>
+      <div><dt data-i18n="fSpeed">Speed in this browser</dt><dd><span id="spd2">–</span> kHz</dd></div>
+    </dl>
   </div>
-  <div class="vs-tabs" role="tablist" aria-label="Duel cartridges">
-    <button role="tab" aria-selected="true" data-vs="fight"><i>01</i>NAND Fighter</button>
-    <button role="tab" aria-selected="false" data-vs="volley"><i>02</i>Gate Volley</button>
-    <button role="tab" aria-selected="false" data-vs="tanks"><i>03</i>Gate Tanks</button>
-    <button role="tab" aria-selected="false" data-vs="four"><i>04</i>Gate Four</button>
-    <button role="tab" aria-selected="false" data-vs="reversi"><i>05</i>Gate Reversi</button>
-  </div>
-  <div class="vs-panel" role="tabpanel">
-    <figure class="vs-screen"><img id="vsImg" src="assets/thumbs/fight.png" alt="NAND Fighter running on the Pocket" width="128" height="128"></figure>
-    <div class="vs-copy">
-      <p class="vs-genre" id="vsGenre">Fighting</p>
-      <h3 id="vsName">NAND Fighter</h3>
-      <p id="vsText">Best of three rounds against a fighter the chip controls. Punch, kick, block and jump, and it gets sharper every round.</p>
-      <dl class="vs-facts">
-        <div><dt>Controls</dt><dd id="vsKeys">A/D move · W jump · Space punch · S kick</dd></div>
-        <div><dt>Scoring</dt><dd id="vsScore">Rounds won plus health left</dd></div>
-      </dl>
-      <button class="btn btn-ink" id="vsPlay" data-cart="fight">Insert into the Pocket</button>
+</div></section>
+
+<section id="tournaments"><div class="wrap">
+  <h2 data-i18n="navTour">Tournaments</h2>
+  <p class="lead" data-i18n="tourLine">A score is claimed with a bond. If anyone disputes it, the run is halved down to one cycle, and X Layer executes that cycle on the TapeOut circuit.</p>
+  <div class="run">
+    <p class="run-h" data-i18n="recTitle">Recorded run · local X Layer mainnet fork</p>
+    <dl class="run-facts">
+      <div><dt data-i18n="claimed">Claimed score</dt><dd>52</dd></div>
+      <div><dt data-i18n="real">Score in the chip's replay</dt><dd>2</dd></div>
+      <div><dt data-i18n="length">Run length</dt><dd>630,785 <span data-i18n="cycles">cycles</span></dd></div>
+    </dl>
+    <div class="track" aria-hidden="true"><i id="win"></i></div>
+    <div class="ends"><span id="lo">0</span><span id="hi">630,785</span></div>
+    <p class="run-state" id="state" aria-live="polite"></p>
+    <div class="run-ctl">
+      <button class="btn btn-2 btn-s" id="bPrev" data-i18n="prev">Previous</button>
+      <button class="btn btn-1 btn-s" id="bNext" data-i18n="next">Next round</button>
+      <button class="btn btn-2 btn-s" id="bReplay" data-i18n="replay">Replay</button>
+      <ol class="rounds" id="rounds" aria-label="Bisection rounds"></ol>
     </div>
   </div>
+  <p class="honest" data-i18n="honest">It proves the game was played by its rules. It cannot prove a human was holding the controls.</p>
+</div></section>
 
-  <div class="shelf-head"><h2>And eight more in the box.</h2><p>Every cartridge is a tournament: the score the chip writes to memory is the score that gets verified.</p></div>
-  <ul class="shelf" id="shelf">
-    <li><button data-cart="climber"><img src="assets/thumbs/climber.png" alt="" width="128" height="128"><b>Gate Climber</b><span>Ladders and barrels</span></button></li>
-    <li><button data-cart="stack"><img src="assets/thumbs/stack.png" alt="" width="128" height="128"><b>Gate Stack</b><span>Falling blocks</span></button></li>
-    <li><button data-cart="breaker"><img src="assets/thumbs/breaker.png" alt="" width="128" height="128"><b>Gate Breaker</b><span>Brick breaker</span></button></li>
-    <li><button data-cart="invaders"><img src="assets/thumbs/invaders.png" alt="" width="128" height="128"><b>Gate Invaders</b><span>Fixed shooter</span></button></li>
-    <li><button data-cart="maze"><img src="assets/thumbs/maze.png" alt="" width="128" height="128"><b>Gate Chase</b><span>Maze chase</span></button></li>
-    <li><button data-cart="snake"><img src="assets/thumbs/snake.png" alt="" width="128" height="128"><b>Snake</b><span>Eat and grow</span></button></li>
-    <li><button data-cart="rain"><img src="assets/thumbs/rain.png" alt="" width="128" height="128"><b>Gate Rain</b><span>Dodger</span></button></li>
-    <li><button data-cart="template"><img src="assets/thumbs/template.png" alt="" width="128" height="128"><b>Gem Dash</b><span>The starter kit</span></button></li>
-  </ul>
-</section>
-
-<section class="system" id="system">
-  <div class="sys-intro">
-    <h2>The chip is the whole story.</h2>
-    <p>We rebuilt the CPU of the NES, Apple II and Commodore 64 as a TapeOut circuit: nothing but NAND gates and latches. Your browser runs that netlist one gate at a time, and X Layer can run the very same netlist on chain.</p>
-    <p class="note">Turn the Pocket over to watch the gates switch.</p>
+<section id="build"><div class="wrap">
+  <h2 data-i18n="navBuild">Make a cartridge</h2>
+  <p class="lead" data-i18n="buildLine">Write 6502 assembly in the browser, test it on the same gate-level chip, and sell it in the on-chain store.</p>
+  <div class="build">
+    <div class="listing"><p class="listing-bar"><span>template.s</span><span>Gem Dash</span></p><pre id="src" aria-label="Start of the Gem Dash source code"></pre></div>
+    <div class="build-side">
+      <div class="split" role="img" aria-label="85% of each sale to the developer, 15% to the platform">
+        <div class="split-bar"><i style="width:85%"></i><i style="width:15%"></i></div>
+        <div class="split-key"><p><b>85%</b> <span data-i18n="you">to the developer</span></p><p><b>15%</b> <span data-i18n="platform">to the platform</span></p></div>
+      </div>
+      <dl class="facts">
+        <div><dt data-i18n="size">Cartridge size limit</dt><dd data-i18n="sizeV">61 KB</dd></div>
+        <div><dt data-i18n="price">Price and supply</dt><dd data-i18n="priceV">Set by you</dd></div>
+      </dl>
+      <div class="ctas"><a class="btn btn-1" href="studio.html" data-i18n="studio">Open the Studio</a><a class="btn btn-2" href="play.html#store" data-i18n="store">Browse the store</a></div>
+    </div>
   </div>
-  <dl class="spec">
-    <div><dt>Processor</dt><dd>6502 instruction set. Passes the full Klaus Dormann 6502 functional test.</dd></div>
-    <div><dt>Logic</dt><dd>2,978 NAND gates and 143 latches, in a 21.4 KB TapeOut netlist.</dd></div>
-    <div><dt>Display</dt><dd>32 × 32 pixels, 16 colours. NAND Fighter adds a browser display chip for 256 × 256 sprites; graphics never affect a score.</dd></div>
-    <div><dt>Controls</dt><dd>D-pad, A, B, Select, Start. Keyboard or touch.</dd></div>
-    <div><dt>Cartridges</dt><dd>Up to 61 KB of 6502 code, loaded from a file, the Studio or the chain.</dd></div>
-    <div><dt>Referee</dt><dd>Bonded score claims, bisection down to one cycle, and that cycle executed by the TapeOut circuit on X Layer.</dd></div>
-    <div><dt>Network</dt><dd>X Layer. Today on a local mainnet fork; mainnet tape-out is next.</dd></div>
-  </dl>
-</section>
+</div></section>
 
-<section class="referee" id="referee">
-  <h2>Catch a cheater in one CPU cycle.</h2>
-  <ol class="steps">
-    <li><b>Claim</b><span>A player submits a score with a bond and a commitment to every cycle of the run.</span></li>
-    <li><b>Challenge</b><span>Anyone who replays the run and gets a different score can dispute it.</span></li>
-    <li><b>Halve</b><span>Both sides split the run in half, again and again, until they disagree about one cycle.</span></li>
-    <li><b>Execute</b><span>X Layer runs that single cycle on the TapeOut circuit. The wrong side loses its bond.</span></li>
-  </ol>
-  <div class="bisect"><div class="track"><i id="win"></i></div><div class="ends"><span id="lo">cycle 0</span><span id="mid">disputed range</span><span id="hi">60,000</span></div></div>
-  <p class="fine">It proves the game was played by its rules. It cannot prove a human was holding the controls.</p>
-</section>
-
-<section class="build" id="build">
-  <div class="build-copy">
-    <h2>Write a cartridge tonight. Sell it on chain tomorrow.</h2>
-    <p>The Studio assembles 6502 code in the browser and runs it on the same gate-level chip. Publish to the cartridge store with your own price and supply, and any sponsor can fund a tournament on it.</p>
-    <dl class="split"><div><dt>To you</dt><dd>85%</dd></div><div><dt>To the platform</dt><dd>15%</dd></div></dl>
-    <div class="ctas"><a class="btn btn-ink" href="studio.html">Open the Studio</a><a class="link" href="play.html#store">Browse the store</a></div>
+<section id="status"><div class="wrap">
+  <h2 data-i18n="status">Status</h2>
+  <p class="lead" data-i18n="statusLine">Everything under Working today runs on a local X Layer mainnet fork.</p>
+  <div class="status">
+    <div><h3 data-i18n="today">Working today</h3><ul><li data-i18n="s1">13 original cartridges on a gate-level 6502</li><li data-i18n="s2">Tournaments, bonded claims and one-cycle disputes against the real TapeOut circuit</li><li data-i18n="s3">Cartridge store with the 85/15 split, and store-backed tournaments</li><li data-i18n="s4">Studio, local cartridge loading and the embed player for X posts</li></ul></div>
+    <div><h3 data-i18n="nextH">Next</h3><ul><li data-i18n="n1">Tape-out and contracts on X Layer mainnet</li><li data-i18n="n2">A verified high-score season across every cartridge</li><li data-i18n="n3">Hosting on DeWEB</li></ul></div>
   </div>
-  <div class="listing"><div class="listing-bar"><span>template.s</span><span>Gem Dash</span></div><pre id="src" aria-label="Start of the Gem Dash source code"></pre></div>
-</section>
-
-<section class="status">
-  <div><h2>Working today</h2><p class="where">On a local X Layer mainnet fork</p>
-    <ul><li>Ten original cartridges on a gate-level 6502</li><li>Tournaments, bonded claims and one-cycle disputes against the real TapeOut circuit</li><li>Cartridge store with the 85/15 split, and store-backed tournaments</li><li>Studio, local cartridge loading and the X player card</li></ul></div>
-  <div><h2>Next</h2><p class="where">Planned</p>
-    <ul><li>Tape-out and contracts on X Layer mainnet</li><li>A verified high-score season across every cartridge</li><li>Hosting on DeWEB</li></ul></div>
-</section>
-
-<section class="last">
-  <h2>Pick it up.</h2>
-  <div class="ctas"><a class="btn" href="play.html">Open the arcade</a><a class="link" href="embed.html">Get the X player</a></div>
-</section>
+</div></section>
 </main>
-<footer class="foot"><span class="mark">TAPE6502</span><span>Built on TapeOut · X Layer</span><nav aria-label="Footer"><a href="play.html">Arcade</a><a href="studio.html">Studio</a><a href="embed.html">X player</a></nav></footer>
+<footer class="foot"><div class="wrap foot-in"><span class="mark">Tape6502</span><span data-i18n="built">Built on TapeOut and X Layer</span><nav aria-label="Footer"><a href="play.html" data-i18n="fArcade">Arcade</a><a href="studio.html" data-i18n="fStudio">Studio</a><a href="embed.html" data-i18n="fEmbed">Embed player for X posts</a></nav></div></footer>
 <script type="module" src="src/landing.js"></script>
 </body>
 </html>

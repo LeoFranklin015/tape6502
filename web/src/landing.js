@@ -1,68 +1,80 @@
 import { mountPocket, fmt, TITLES } from './pocket.js';
+import { t, setLang, getLang, onLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const pk = $('pocket');
+const n = (v) => v.toLocaleString('en-US');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let lastC = 0, lastT = 0;
 const pocket = mountPocket(pk, {
-  onFrame: (d) => { $('now').textContent = TITLES[d.cart] || ''; $('cyc').textContent = d.cycles.toLocaleString('en-US'); $('ev').textContent = fmt(d.cycles * d.nand); },
+  onFrame: (d) => {
+    $('now').textContent = TITLES[d.cart] || '';
+    $('cyc').textContent = n(d.cycles);
+    $('ev').textContent = fmt(d.cycles * d.nand);
+    const now = performance.now();
+    if (now - lastT > 1000) {
+      if (lastT && d.cycles > lastC) $('spd').textContent = $('spd2').textContent = Math.round((d.cycles - lastC) / (now - lastT));
+      lastT = now; lastC = d.cycles;
+    }
+  },
 });
 
 const body = pk.querySelector('.pk-body');
 const landed = () => pk.classList.remove('is-landing');
 body.addEventListener('animationend', landed, { once: true });
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) landed();
+if (still) landed();
 
-const fine = matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (fine) addEventListener('pointermove', (e) => {
+if (matchMedia('(pointer: fine)').matches && !still) addEventListener('pointermove', (e) => {
   if (pk.classList.contains('is-landing') || pk.classList.contains('is-flipped')) return;
   const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
   body.style.setProperty('--ry', `${-20 + x * 16}deg`);
   body.style.setProperty('--rx', `${7 - y * 10}deg`);
 });
 
-$('flip').addEventListener('click', () => {
-  const f = pk.classList.toggle('is-flipped');
-  body.style.removeProperty('--ry');
-  $('flip').textContent = f ? 'Turn it back' : 'Turn it over';
-});
+const flipLabel = () => { $('flip').textContent = pk.classList.contains('is-flipped') ? t('Turn it back', '翻回正面') : t('Turn it over', '翻到背面'); };
+$('flip').addEventListener('click', () => { pk.classList.toggle('is-flipped'); body.style.removeProperty('--ry'); flipLabel(); });
 const toFront = () => { if (pk.classList.contains('is-flipped')) $('flip').click(); };
 $('playHere').addEventListener('click', () => { toFront(); pocket.play(pocket.cart); pk.querySelector('[data-screen]').focus({ preventScroll: true }); });
-const insert = (name) => {
-  toFront(); pocket.play(name);
-  document.querySelector('.hero').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-};
-document.addEventListener('click', (e) => { const b = e.target.closest('main [data-cart]'); if (b) insert(b.dataset.cart); });
-
-const DUELS = {
-  fight: ['Fighting', 'NAND Fighter', 'Best of three rounds against a fighter the chip controls. Punch, kick, block and jump, and it gets sharper every round.', 'A/D move · W jump · Space punch · S kick', 'Rounds won plus health left'],
-  volley: ['Paddle duel', 'Gate Volley', 'Two paddles, one ball, the net down the middle. You hold the left side and the chip plays the right. The ball speeds up with every return, and the chip gets quicker each time you score.', 'W/S or up/down move', '10 per point, 1 per return, 50 for winning to 7'],
-  four: ['Four in a row', 'Gate Four', 'Drop discs, line up four. Pass the Pocket between two players, or play the chip: it takes wins, blocks yours and gets sharper every game you win.', 'A/D move · Space drops · W/S menu', '50 + 1 per empty cell per win, 10 per draw'],
-  reversi: ['Disc flipping', 'Gate Reversi', 'Outflank to flip. Every legal square is marked for you; the chip plays the corners and edges harder each game. Two players take turns on one Pocket.', 'WASD move · Space places · W/S menu', '50 + your disc lead per win, 10 per draw'],
-  tanks: ['Tank duel', 'Gate Tanks', 'Two tanks in an arena with cover. Turn, drive and fire; the chip lines up its shots and hunts you around the blocks.', 'WASD drive · Space fires', '10 per hit, 50 for reaching 9 hits first'],
-};
-document.querySelector('.vs-tabs').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-vs]'); if (!t) return;
-  for (const b of document.querySelectorAll('[data-vs]')) b.setAttribute('aria-selected', b === t);
-  const [genre, name, text, keys, score] = DUELS[t.dataset.vs];
-  $('vsGenre').textContent = genre; $('vsName').textContent = name; $('vsText').textContent = text; $('vsKeys').textContent = keys; $('vsScore').textContent = score;
-  $('vsImg').src = `assets/thumbs/${t.dataset.vs}.png`; $('vsImg').alt = `${name} running on the Pocket`; $('vsPlay').dataset.cart = t.dataset.vs;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('main [data-cart]'); if (!b) return;
+  toFront(); pocket.play(b.dataset.cart);
+  document.querySelector('.hero').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 });
 
-fetch('assets/games/template.s').then((r) => r.text()).then((t) => {
-  const lines = t.split('\n'), i = lines.findIndex((l) => l.startsWith('reset:'));
+fetch('assets/games/template.s').then((r) => r.text()).then((s) => {
+  const lines = s.split('\n'), i = lines.findIndex((l) => l.startsWith('reset:'));
   $('src').textContent = lines.slice(Math.max(0, i), i + 16).join('\n');
 });
 
-const N = 60000, win = $('win');
-let lo = 0, hi = N, bad = 0, hold = 0;
-const reset = () => { lo = 0; hi = N; bad = (Math.random() * N) | 0; hold = 0; };
-reset();
-const show = () => {
-  win.style.left = `${(lo / N) * 100}%`; win.style.width = `${Math.max(((hi - lo) / N) * 100, 0.25)}%`;
-  $('lo').textContent = `cycle ${lo.toLocaleString('en-US')}`; $('hi').textContent = hi.toLocaleString('en-US');
-  $('mid').textContent = hi - lo <= 1 ? `X Layer executes cycle ${lo.toLocaleString('en-US')}: claim rejected` : `${(hi - lo).toLocaleString('en-US')} cycles in dispute`;
-};
-new IntersectionObserver(([e]) => { if (e.isIntersecting && !show.t) show.t = setInterval(() => {
-  if (hi - lo > 1) { const m = (lo + hi) >> 1; if (bad < m) hi = m; else lo = m; } else if (++hold > 6) reset();
-  show();
-}, 700); }).observe(win);
-show();
+// Recorded dispute from test/arcade-e2e.mjs on the local fork: Bob claimed 52 for a run whose real score is 2.
+// The contract halves [lo, hi) each round; every midpoint state matched, so the range closes on the last cycle.
+const N = 630785, GAS = 7241431, steps = [[0, N]];
+while (steps.at(-1)[1] - steps.at(-1)[0] > 1) { const [lo, hi] = steps.at(-1); steps.push([(lo + hi) >> 1, hi]); }
+const R = steps.length - 1;
+let at = 0, timer = 0;
+const rounds = $('rounds');
+rounds.innerHTML = steps.slice(1).map((_, i) => `<li><button data-r="${i + 1}" aria-label="Round ${i + 1}">${i + 1}</button></li>`).join('');
+function show() {
+  const [lo, hi] = steps[at];
+  const w = Math.max((hi - lo) / N, 0.006);
+  $('win').style.left = `${Math.min(lo / N, 1 - w) * 100}%`; $('win').style.width = `${w * 100}%`;
+  $('lo').textContent = n(lo); $('hi').textContent = n(hi);
+  const st = $('state');
+  if (at === 0) st.innerHTML = t(`<b>Claim.</b> Bob posts 52 with a 0.001 OKB bond. Carol replays the run, gets 2, and challenges. ${n(N)} cycles are in dispute.`, `<b>声明。</b>Bob 提交 52 分并附 0.001 OKB 保证金。Carol 重放得到 2 分并发起质疑。争议范围 ${n(N)} 个周期。`);
+  else if (at < R) st.innerHTML = t(`<b>Round ${at} of ${R}.</b> Bob posts the state at cycle ${n(lo)}; Carol agrees, so the dispute moves to the later half. ${n(hi - lo)} cycles left.`, `<b>第 ${at} / ${R} 轮。</b>Bob 提交第 ${n(lo)} 周期的状态；Carol 同意，争议移到后半段。剩余 ${n(hi - lo)} 个周期。`);
+  else st.innerHTML = t(`<b>Round ${R}: one cycle left.</b> X Layer executes cycle ${n(lo)} on the TapeOut circuit (${n(GAS)} gas). Bob's state is wrong: the claim is rejected and he loses his bond.`, `<b>第 ${R} 轮：只剩一个周期。</b>X Layer 用 TapeOut 电路执行第 ${n(lo)} 周期（${n(GAS)} gas）。Bob 的状态是错的：声明被驳回，他失去保证金。`);
+  for (const b of rounds.querySelectorAll('button')) { const r = +b.dataset.r; b.classList.toggle('done', r <= at); r === at ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }
+  $('bPrev').disabled = at === 0; $('bNext').disabled = at === R;
+}
+const go = (i) => { at = Math.max(0, Math.min(R, i)); show(); };
+const stop = () => { clearInterval(timer); timer = 0; };
+const autoplay = () => { stop(); go(0); timer = setInterval(() => (at < R ? go(at + 1) : stop()), 700); };
+$('bPrev').addEventListener('click', () => { stop(); go(at - 1); });
+$('bNext').addEventListener('click', () => { stop(); go(at + 1); });
+$('bReplay').addEventListener('click', autoplay);
+rounds.addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { stop(); go(+b.dataset.r); } });
+if (!still) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); autoplay(); } }, { threshold: 0.5 }).observe($('win'));
+
+onLang(() => { show(); flipLabel(); });
+document.querySelector('.lang').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
+setLang(getLang());
