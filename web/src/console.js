@@ -34,6 +34,24 @@ export class Console {
     this.presses = (this.presses + 1) & 0xff;
     this.events.push([this.cycle, k]);
   }
+  snapshot() {
+    return { st: this.cpu.st.slice(), mem: this.mem.slice(), cycle: this.cycle, di: this.di, key: this.key, presses: this.presses };
+  }
+  restore(s) {
+    this.cpu.st.set(s.st); this.mem.set(s.mem);
+    this.cycle = s.cycle; this.di = s.di; this.key = s.key; this.presses = s.presses;
+  }
+  // Address the CPU will access on the next cycle, without changing state.
+  peekAddress() {
+    const st = this.cpu.st.slice();
+    this.applyInputs();
+    this.cpu.step();
+    this.cpu.st.set(st);
+    const r = this.cpu.r, o = this.cpu.outBase;
+    let ab = 0;
+    for (let k = 0; k < 16; k++) ab |= r[o + k] << k;
+    return ab;
+  }
   get score() { return this.mem[MAP.SCORELO] | (this.mem[MAP.SCOREHI] << 8); }
   get gameOver() { return this.mem[MAP.GAMEOVR] !== 0; }
   applyInputs() {

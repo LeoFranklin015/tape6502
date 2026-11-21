@@ -38,4 +38,11 @@ test: build/run_cart games/build/snake.bin
 test-chain:
 	RPC=$${RPC:-http://localhost:8545} node test/onchain-step.mjs
 
-.PHONY: all web-assets test test-klaus test-chain
+contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json: contracts/src/Tape6502Arcade.sol
+	cd contracts && forge build
+
+# Tournament + honest claim + cheating claim + disputes settled by one on-chain cycle (needs a fork with the circuit)
+test-arcade: contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json
+	RPC=$${RPC:-http://localhost:8545} node test/arcade-e2e.mjs
+
+.PHONY: all web-assets test test-klaus test-chain test-arcade

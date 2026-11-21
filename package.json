@@ -6,5 +6,8 @@
     "build": "make all",
     "test": "make test",
     "start": "node web/server.mjs"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0"
   }
 }
