@@ -16,6 +16,7 @@ const CARTS = {
   fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.' },
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
+  template: { title: 'Gem Dash', hint: 'Arrows/WASD move. Grab gems before the timer runs out. Space restarts. This is the dev kit starter cartridge.' },
 };
 const MAX_CART = 0xF600 - 0x100;
 const LOCAL_HINT = 'Your cartridge. Arrows/WASD and Space are sent to $FF; $FE counts presses (see the dev kit docs).';
@@ -137,7 +138,7 @@ $('hint').textContent = CARTS[cartName].hint;
 if (cartName === 'local') useCart('local', cart, seed(), CARTS.local);
 $('share').addEventListener('click', () => {
   const text = `I scored ${machine.score} in ${cartMeta?.title || 'a Tape6502 game'} on a 6502 built from ${chip.nand.toLocaleString()} NAND gates and taped out on X Layer. Beat me:`;
-  open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname.replace(/embed\.html$/, '') + (CARTS[cartName] && cartName !== 'local' ? '?cart=' + cartName : ''))}`, '_blank', 'noopener');
+  open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(new URL('play.html', location.href).href + (CARTS[cartName] && cartName !== 'local' ? '?cart=' + cartName : ''))}`, '_blank', 'noopener');
 });
 
 $('verify').addEventListener('click', () => {

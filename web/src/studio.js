@@ -55,7 +55,7 @@ $('download').addEventListener('click', () => {
 $('toConsole').addEventListener('click', () => {
   if (!build()) return;
   localStorage.setItem('tape6502.local', JSON.stringify({ name: name(), hex: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') }));
-  location.href = './?cart=local';
+  location.href = 'play.html?cart=local';
 });
 
 function draw() {

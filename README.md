@@ -68,4 +68,4 @@ tools/fork-demo.sh                              # console (:8080) with demo wall
 Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
 
 ## Sharing and embeds
-`web/embed.html` is a compact player (`?cart=fight|snake|rain|stack`) sized for a 480x560 iframe. `index.html` carries Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.
+`web/embed.html` is a compact player (`?cart=fight|snake|rain|stack`) sized for a 480x560 iframe. `index.html` is the landing page, `play.html` the full console. Both carry Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.
