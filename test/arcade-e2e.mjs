@@ -65,6 +65,17 @@ async function dispute(claimId, claimant, claimantTrace, challengerTrace) {
   }
 }
 
+// anti-abuse: entry cap and real-time limit
+for (let i = 0; i < 3; i++) await (await arcade.connect(carol).enter(0)).wait();
+const expectRevert = async (p, reason) => { try { await p; } catch (e) { if ((e.shortMessage || e.message).includes(reason)) return console.log(`  reverted as expected: ${reason}`); throw e; } throw new Error(`expected revert ${reason}`); };
+await expectRevert(arcade.connect(carol).enter(0), 'entry limit');
+{
+  const ent = Number(await arcade.entryCount()) - 1, seed = Number((await arcade.entries(ent)).seed);
+  const args = new Trace(chip, cart, seed, []).claimArgs(1000);
+  await provider.send('evm_increaseTime', [300]); await provider.send('evm_mine', []);
+  await expectRevert(arcade.connect(carol).claim(ent, args.score, args.events, args.machine, args.scoreLeaf, args.proof, { value: bond }), 'too slow');
+}
+
 const a = await play(alice, 4);
 const b = await play(bob, 2, 50);
 

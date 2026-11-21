@@ -33,3 +33,15 @@ body.embed{display:flex;justify-content:center}.embed .console{border:0;border-r
 .console{padding:12px;gap:12px}.dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px)}.pad{gap:24px}
 .tour .row{grid-template-columns:1fr 1fr}.tour .row>div:first-child{grid-column:1/-1}.big{font-size:22px}}
 .embed .screen-wrap{width:min(100%,296px)}.embed .dpad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px)}.embed .pad{gap:20px}.embed .carts{margin:0}.embed .carts button{padding:5px 10px;font-size:13px}
+/* embed: fit any frame X gives the player card; controls always visible */
+html:has(body.embed),body.embed{height:100%;overflow:hidden}
+body.embed{display:block}.embed .console{height:100%;max-width:none;width:100%;padding:8px;gap:6px;justify-content:space-between}
+.embed .stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.embed .screen-wrap{width:auto;height:auto;max-width:100%;flex:1 1 auto;min-height:0;aspect-ratio:1}
+.embed .screen-wrap canvas{width:100%;height:100%}
+.embed .pad{gap:16px;flex:none}.embed .dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}.embed .start{padding:10px 16px}
+.embed .share{padding:4px 10px;font-size:12px}.embed .embed-top{gap:8px}.embed .embed-top .hint{margin-left:auto}
+.embed>.console>.hint{font-size:12px;text-align:center}
+@media (min-aspect-ratio:5/4){.embed .stage{flex-direction:row}.embed .screen-wrap{height:100%;flex:0 1 auto}.embed .pad{flex-direction:column}}
+@media (max-height:360px){.embed .carts,.embed>.console>.hint{display:none}.embed .dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px)}}
+.embed canvas{object-fit:contain;background:transparent}.embed .screen-wrap{background:#000;border-radius:6px}

@@ -5,12 +5,16 @@ import path from 'path';
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.RPC_URL || 'https://rpc.xlayer.tech';
-const FORK = !!process.env.FORK_DEMO; // enables /faucet and /demo/cheat for local fork demos
+const STATIC_ONLY = !!process.env.STATIC_ONLY; // public game-only mode: no RPC proxy, no chain features
+const FORK = !!process.env.FORK_DEMO && !STATIC_ONLY; // enables /faucet and /demo/cheat for local fork demos
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png' };
 
 http.createServer(async (req, res) => {
   try {
+    if (STATIC_ONLY && (req.method !== 'GET' || req.url.startsWith('/assets/chain.json') || req.url.startsWith('/assets/arcade.abi.json'))) {
+      res.writeHead(req.method === 'GET' ? 200 : 404, { 'content-type': 'application/json' }); return res.end('{}');
+    }
     if (req.url === '/rpc' && req.method === 'POST') {
       const chunks = []; for await (const c of req) chunks.push(c);
       const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: Buffer.concat(chunks) });

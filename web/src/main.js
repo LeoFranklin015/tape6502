@@ -35,7 +35,8 @@ let machine = new Console(chip, cart, seed());
 const ctx = $('screen').getContext('2d');
 const img = ctx.createImageData(32, 32);
 const rgb = PALETTE.map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)));
-let running = false, held = 0, last = performance.now(), lastCycles = 0, ended = false;
+let running = false, held = 0, last = performance.now(), lastCycles = 0, ended = false, lastTick = performance.now();
+const CLOCK_KHZ = 150; // fixed console clock: the same speed on every device, and what the contract's real-time limit assumes
 
 function draw() {
   const m = machine.mem;
@@ -49,10 +50,13 @@ function draw() {
 function frame() {
   if (running) {
     const t0 = performance.now();
-    while (performance.now() - t0 < 12) machine.run(500);
+    const due = Math.min(Math.round((t0 - lastTick) * CLOCK_KHZ), CLOCK_KHZ * 50);
+    lastTick = t0;
+    for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) machine.run(500);
     if (machine.gameOver && !ended) { ended = true; if (arcade?.entry) { running = false; arcade.gameOver(machine); } $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>${arcade?.entry ? "Submit your score on the right" : "Press Space or tap Start to play again"}</div>`; $('overlay').classList.remove('hidden'); $('share').hidden = false; log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
     if (!machine.gameOver && ended) { ended = false; $('overlay').classList.add('hidden'); $('share').hidden = true; }
   }
+  if (!running) lastTick = performance.now();
   const now = performance.now();
   if (now - last > 500) { $('clock').textContent = `${Math.round((machine.cycle - lastCycles) / (now - last))} kHz`; last = now; lastCycles = machine.cycle; }
   draw();

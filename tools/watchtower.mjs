@@ -14,7 +14,8 @@ const chain = JSON.parse(fs.readFileSync('web/assets/chain.json'));
 const abi = JSON.parse(fs.readFileSync('web/assets/arcade.abi.json'));
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const referee = env.REFEREE_KEY ? new ethers.Wallet(env.REFEREE_KEY, provider) : await provider.getSigner(3);
-const cheater = env.FORK_DEMO ? await provider.getSigner(2) : null;
+const cheater = !!env.FORK_DEMO;
+const cheaters = new Map(); // address -> wallet; a fresh demo wallet per cheat (entries are capped per wallet)
 const arcade = new ethers.Contract(chain.arcade, abi, referee);
 const me = (await referee.getAddress()).toLowerCase();
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -63,14 +64,18 @@ async function tick() {
         log(`claim #${id}: executed cycle ${lo} on chain (gas ${rc.gasUsed})`);
       }
     }
-    if (cheater && c.player.toLowerCase() === (await cheater.getAddress()).toLowerCase() && turn === 0 && tr?.claimed) {
-      await (await arcade.connect(cheater).postMid(id, tr.claimed.at(mid).hash)).wait();
+    const cw = cheaters.get(c.player.toLowerCase());
+    if (cw && turn === 0 && tr?.claimed) {
+      await (await arcade.connect(cw).postMid(id, tr.claimed.at(mid).hash)).wait();
     }
   }
 }
 
 async function cheat() {
-  const a = arcade.connect(cheater), tid = chain.tournamentId;
+  const w = ethers.Wallet.createRandom().connect(provider);
+  await provider.send('anvil_setBalance', [w.address, '0x16345785d8a0000']);
+  cheaters.set(w.address.toLowerCase(), w);
+  const a = arcade.connect(w), tid = chain.tournamentId;
   const rc = await (await a.enter(tid)).wait();
   const { entryId, seed } = rc.logs.map((x) => a.interface.parseLog(x)).find((x) => x?.name === 'Entered').args;
   const cart = await cartOf(tid);

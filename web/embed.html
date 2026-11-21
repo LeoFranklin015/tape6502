@@ -9,8 +9,9 @@
 </head>
 <body class="embed">
 <section class="console">
-  <div class="embed-top"><span class="brand">TAPE<span>6502</span></span><span class="hint"><b id="score">0</b> pts · <span id="clock">0 kHz</span></span></div>
+  <div class="embed-top"><span class="brand">TAPE<span>6502</span></span><span class="hint"><b id="score">0</b> pts · <span id="clock">0 kHz</span></span><button id="share" class="share" hidden>Share on X</button></div>
   <div class="carts"><button data-cart="snake">NAND Snake</button><button data-cart="rain">Gate Rain</button></div>
+  <div class="stage">
   <div class="screen-wrap"><canvas id="screen" width="32" height="32"></canvas>
     <div id="overlay" class="overlay">Tap Start or press Space</div></div>
   <div class="pad">
@@ -22,8 +23,8 @@
     </div>
     <button id="start" class="start">Start</button>
   </div>
+  </div>
   <div class="hint"><span id="nand">2,978</span> NAND gates, taped out on X Layer · <a href="./" target="_blank" rel="noopener">play for prizes</a></div>
-  <button id="share" class="share" hidden>Share score on X</button>
 </section>
 <script type="module" src="src/main.js"></script>
 </body>

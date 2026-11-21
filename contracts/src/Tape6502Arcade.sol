@@ -19,6 +19,12 @@ contract Tape6502Arcade {
     uint64 internal constant RESET_CYCLES = 4;
     uint8 internal constant FRAME_SHIFT = 12;
     uint64 public constant MAX_CYCLES = 1 << 32;
+    /// Claims must arrive within cycles / CLOCK_HZ + GRACE seconds of entering: no slow motion, pausing or offline search.
+    /// The console runs at a fixed 150 kHz, so honest runs need cycles / 150k seconds plus proof and transaction time.
+    uint64 public constant CLOCK_HZ = 120_000;
+    uint64 public constant GRACE = 120;
+    uint8 public constant MAX_TRIES = 3;
+    mapping(uint256 => mapping(address => uint8)) public tries;
 
     ITapeCircuits public immutable circuits;
     uint256 public immutable circuitId;
@@ -55,6 +61,7 @@ contract Tape6502Arcade {
         uint64 tid;
         uint32 seed;
         bool claimed;
+        uint64 enteredAt;
     }
 
     enum Status { None, Pending, Disputed, Valid, Invalid }
@@ -129,9 +136,10 @@ contract Tape6502Arcade {
     function enter(uint256 tid) external returns (uint256 entryId, uint32 seed) {
         Tournament storage t = _t[tid];
         require(block.timestamp >= t.start && block.timestamp < t.end, "not open");
+        require(++tries[tid][msg.sender] <= MAX_TRIES, "entry limit");
         entryId = entries.length;
         seed = uint32(uint256(keccak256(abi.encode(blockhash(block.number - 1), msg.sender, entryId))));
-        entries.push(Entry(msg.sender, uint64(tid), seed, false));
+        entries.push(Entry(msg.sender, uint64(tid), seed, false, uint64(block.timestamp)));
         emit Entered(tid, entryId, msg.sender, seed);
     }
 
@@ -146,6 +154,7 @@ contract Tape6502Arcade {
         require(block.timestamp < t.end, "closed");
         require(msg.value == t.bond, "bond");
         require(fin.cycle > 0 && fin.cycle <= MAX_CYCLES, "cycles");
+        require(block.timestamp <= e.enteredAt + fin.cycle / CLOCK_HZ + GRACE, "too slow");
         require(events.length % 9 == 0 && fin.evIdx == events.length / 9, "events");
         require(_verify(fin.memRoot, 0xE0 >> 5, scoreLeaf, proof), "score proof");
         require(uint32(uint8(scoreLeaf[0x18])) | (uint32(uint8(scoreLeaf[0x19])) << 8) == score, "score");

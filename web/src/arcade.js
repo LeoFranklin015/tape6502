@@ -66,6 +66,11 @@ export class ArcadePanel {
   async refresh() {
     const tid = this.chain.tournamentId, t = await this.read.tournament(tid), ids = await this.read.claimsOf(tid);
     this.el.tname.textContent = t.name;
+    if (this.wallet) {
+      const used = Number(await this.read.tries(tid, this.wallet.address)), max = Number(await this.read.MAX_TRIES());
+      this.el.wallet.textContent = `${this.wallet.kind}: ${short(this.wallet.address)} · ${max - used} of ${max} entries left`;
+      if (!this.entry) this.el.enter.disabled = used >= max;
+    }
     this.el.prize.textContent = `${ethers.formatEther(t.prize)} OKB`;
     const now = (await this.read.runner.getBlock('latest')).timestamp, left = Number(t.end) - now;
     this.el.ends.textContent = t.finalized ? 'finished' : left > 0 ? `${Math.floor(left / 3600)}h ${Math.floor((left % 3600) / 60)}m` : 'closed';
