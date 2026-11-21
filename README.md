@@ -44,3 +44,22 @@ make test-chain
 ```
 
 The chain.json format is `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `web/assets/chain.json` to enable the on-chain cycle check.
+
+## Verified tournaments (`contracts/src/Tape6502Arcade.sol`)
+Scores are optimistic claims that the chip itself settles:
+1. `enter` gives each run a seed taken from the chain, so nobody can pick a seed in advance.
+2. `claim` posts the score, the key events, a hash of the final machine (CPU state, cycle, inputs, Merkle root of the 64 KB memory) and a Merkle proof of the score bytes, plus a bond.
+3. During the challenge window anyone can `challenge` with an equal bond. The claimant posts mid-point machine hashes and the challenger agrees or disagrees (`postMid`/`pickSide`), halving the range each round (about 20 rounds for a 1M-cycle game).
+4. When one cycle is left, `proveStep` executes it with the taped-out circuit's `step` (about 7.2M gas) and checks the memory read and write against the Merkle root. Whoever was wrong loses the bond; a player who stops answering loses on `timeout`.
+5. `finalize` pays the best unrejected score (minus a 5% platform fee) into `credit`, and `withdraw` pays it out.
+
+`tools/watchtower.mjs` is the referee: it replays every claim gate by gate, challenges wrong ones and plays the dispute.
+
+```
+cd contracts && forge build && cd ..
+make test-arcade                                # tournament, honest + cheating claims, two disputes, payout (fork)
+WINDOW=120 TURN=60 node tools/deploy-arcade.mjs # deploy + open a tournament, updates chain.json
+tools/fork-demo.sh                              # console (:8080) with demo wallets + referee + "Send a cheater"
+```
+
+Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
