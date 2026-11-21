@@ -26,10 +26,10 @@ export class ArcadePanel {
     this.log('Entering the tournament. The chain picks your random seed...');
     const rc = await (await a.enter(this.chain.tournamentId)).wait();
     const ev = rc.logs.map((l) => { try { return a.interface.parseLog(l); } catch { return null; } }).find((l) => l?.name === 'Entered');
-    this.entry = { id: ev.args.entryId, seed: Number(ev.args.seed) };
+    this.entry = { id: ev.args.entryId, seed: Number(ev.args.seed), cart: ethers.getBytes(await this.read.cartOf(this.chain.tournamentId)) };
     this.log(`Entry #${this.entry.id}, seed 0x${this.entry.seed.toString(16)} from block ${rc.blockNumber}. Your run counts from now: press Space.`, 'ok');
     this.el.enter.disabled = true;
-    this.onSeed(this.entry.seed);
+    this.onSeed(this.entry.seed, this.entry.cart);
   }
   gameOver(machine) {
     if (!this.entry) return;
@@ -40,7 +40,7 @@ export class ArcadePanel {
     const a = await this.ensureWallet(), run = this.run, t = await this.read.tournament(this.chain.tournamentId);
     this.el.submit.disabled = true;
     this.log(`Replaying your ${run.cycles.toLocaleString()} cycles to build the claim...`);
-    await this.call('init', { chip: this.chip, cart: this.cart, seed: this.entry.seed, events: run.events });
+    await this.call('init', { chip: this.chip, cart: this.entry.cart, seed: this.entry.seed, events: run.events });
     const c = await this.call('claimArgs', { cycles: run.cycles });
     const rc = await (await a.claim(this.entry.id, c.score, c.events, c.machine, c.scoreLeaf, c.proof, { value: t.bond })).wait();
     const ev = rc.logs.map((l) => { try { return a.interface.parseLog(l); } catch { return null; } }).find((l) => l?.name === 'Claimed');

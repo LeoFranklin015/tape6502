@@ -32,6 +32,7 @@ http.createServer(async (req, res) => {
     const file = path.join(ROOT, rel.endsWith('/') ? rel + 'index.html' : rel);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    if (file.endsWith('.html')) return res.end(fs.readFileSync(file, 'utf8').replaceAll('%PUBLIC_URL%', process.env.PUBLIC_URL || `http://${req.headers.host}`));
     fs.createReadStream(file).pipe(res);
   } catch (e) { res.writeHead(502); res.end(String(e.message)); }
 }).listen(PORT, () => console.log(`Tape6502 on :${PORT}, rpc -> ${RPC}`));

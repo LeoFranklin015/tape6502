@@ -1,7 +1,10 @@
 # Requires: yowasp-yosys (pip), cc65 (ca65/ld65), gcc, node
 YOSYS ?= yowasp-yosys
+FORGE ?= $(shell command -v forge || echo $(HOME)/.foundry/bin/forge)
 
-all: netlist/cpu.tape.json games/build/snake.bin web-assets
+CARTS = games/build/snake.bin games/build/rain.bin
+
+all: netlist/cpu.tape.json $(CARTS) web-assets
 
 build/cpu.blif: hw/synth.ys hw/verilog-6502/cpu.v hw/verilog-6502/ALU.v
 	mkdir -p build && $(YOSYS) -q -l build/synth.log hw/synth.ys
@@ -15,9 +18,9 @@ build/tape_step.h: netlist/cpu.tape.json tools/tape2c.mjs
 games/build/%.bin: games/%.s games/console.inc games/console.cfg
 	mkdir -p games/build && ca65 $< -o games/build/$*.o && ld65 -C games/console.cfg games/build/$*.o -o $@
 
-web-assets: netlist/cpu.tape.json games/build/snake.bin
-	mkdir -p web/assets && cp netlist/cpu.tape.json games/build/snake.bin web/assets/
-	cd contracts && forge build >/dev/null && node -e "const a=require('./out/Tape6502Arcade.sol/Tape6502Arcade.json');require('fs').writeFileSync('../web/assets/arcade.abi.json',JSON.stringify(a.abi))"
+web-assets: netlist/cpu.tape.json $(CARTS)
+	mkdir -p web/assets && cp netlist/cpu.tape.json $(CARTS) web/assets/
+	cd contracts && $(FORGE) build >/dev/null && node -e "const a=require('./out/Tape6502Arcade.sol/Tape6502Arcade.json');require('fs').writeFileSync('../web/assets/arcade.abi.json',JSON.stringify(a.abi))"
 
 build/klaus: test/klaus.c build/tape_step.h
 	gcc -O1 -Ibuild -o $@ test/klaus.c
@@ -40,7 +43,7 @@ test-chain:
 	RPC=$${RPC:-http://localhost:8545} node test/onchain-step.mjs
 
 contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json: contracts/src/Tape6502Arcade.sol
-	cd contracts && forge build
+	cd contracts && $(FORGE) build
 
 # Tournament + honest claim + cheating claim + disputes settled by one on-chain cycle (needs a fork with the circuit)
 test-arcade: contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json
