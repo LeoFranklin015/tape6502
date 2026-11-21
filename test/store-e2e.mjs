@@ -30,9 +30,9 @@ await expectRevert(store.connect(bob).buy(0, { value: price }), 'sold out');
 ok((await store.balanceOf(0, alice)) === 1n && (await store.cart(0)).sold === 2n, 'two sales, supply cap of 2 enforced');
 const devCredit = await store.credit(dev), feeCredit = await store.credit(owner);
 ok(devCredit === price * 2n * 85n / 100n && feeCredit === price * 2n * 15n / 100n, `split ${ethers.formatEther(devCredit)} OKB developer / ${ethers.formatEther(feeCredit)} OKB platform`);
-const before = await provider.getBalance(dev);
 const wr = await (await store.connect(dev).withdraw()).wait();
-ok((await provider.getBalance(dev)) - before + wr.gasUsed * wr.gasPrice === devCredit && (await store.credit(dev)) === 0n, 'developer withdrew earnings');
+const before = await provider.getBalance(dev, wr.blockNumber - 1);
+ok((await provider.getBalance(dev, wr.blockNumber)) - before + wr.gasUsed * wr.gasPrice === devCredit && (await store.credit(dev)) === 0n, 'developer withdrew earnings');
 
 await (await store.connect(alice).transfer(0, await bob.getAddress(), 1)).wait();
 ok((await store.balanceOf(0, alice)) === 0n && (await store.balanceOf(0, bob)) === 2n, 'cartridge resold / transferred');
