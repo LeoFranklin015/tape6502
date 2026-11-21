@@ -4,29 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tape6502 player</title>
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="src/fonts.css">
-<link rel="stylesheet" href="src/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%235be37d%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/site.css">
+<link rel="stylesheet" href="src/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%224%22 y=%221%22 width=%228%22 height=%2214%22 rx=%222%22 fill=%22%23e6dfcb%22/%3E%3Crect x=%225%22 y=%222.5%22 width=%226%22 height=%225%22 fill=%22%231b1720%22/%3E%3C/svg%3E">
 </head>
-<body class="embed">
-<section class="console">
-  <div class="embed-top"><span class="brand">TAPE<span>6502</span></span><span class="hint"><b id="score">0</b> pts · <span id="clock">0 kHz</span></span><button id="share" class="share" hidden>Share on X</button></div>
-  <div class="carts"><button data-cart="fight">NAND Fighter</button><button data-cart="snake">NAND Snake</button><button data-cart="rain">Gate Rain</button><button data-cart="stack">Gate Stack</button></div>
-  <div class="stage">
-  <div class="screen-wrap"><canvas id="screen" width="32" height="32"></canvas>
-    <div id="overlay" class="overlay">Tap Start or press Space</div></div>
-  <div class="pad">
-    <div class="dpad">
-      <button data-k="w" aria-label="Up">▲</button>
-      <button data-k="a" aria-label="Left">◀</button>
-      <button data-k="d" aria-label="Right">▶</button>
-      <button data-k="s" aria-label="Down">▼</button>
-    </div>
-    <button id="start" class="start">Start</button>
-  </div>
-  </div>
-  <div class="hint"><span id="nand">2,978</span> NAND gates, taped out on X Layer · <a href="play.html" target="_blank" rel="noopener">play for prizes</a></div>
-</section>
+<body class="app embed">
+<main class="emb">
+  <div class="emb-top"><a class="mark" href="./" target="_blank" rel="noopener">Tape6502</a><label class="sel"><span class="sr">Game</span><select id="cartSel"><option value="fight">NAND Fighter</option><option value="volley">Gate Volley</option><option value="tanks">Gate Tanks</option><option value="four">Gate Four</option><option value="reversi">Gate Reversi</option><option value="climber">Gate Climber</option><option value="breaker">Gate Breaker</option><option value="invaders">Gate Invaders</option><option value="maze">Gate Chase</option><option value="stack">Gate Stack</option><option value="snake">Snake</option><option value="rain">Gate Rain</option><option value="template">Gem Dash</option></select></label><span class="emb-score"><b id="score">0</b> <span id="cmode" class="mode">Demo</span></span></div>
+  <div class="screen-wrap"><canvas id="screen" width="32" height="32"></canvas><div id="overlay" class="overlay attract"><span data-i18n="tapPlay">Tap to play</span></div></div>
+  <div class="pad"><div class="dpad"><button data-k="w" aria-label="Up">▲</button><button data-k="a" aria-label="Left">◀</button><button data-k="d" aria-label="Right">▶</button><button data-k="s" aria-label="Down">▼</button></div><div class="pad-r"><button id="start" class="btn btn-1 start" data-i18n="start">Start</button><button id="twoP" class="btn btn-2 btn-s two-p" aria-pressed="false" hidden>1 player</button><button id="share" class="btn btn-2 btn-s" hidden data-i18n="share">Share score on X</button></div></div>
+  <p class="emb-foot"><span id="nand">2,978</span> NAND gates · <span id="clock">0 kHz</span> · <a href="play.html" target="_blank" rel="noopener">Tournaments</a></p>
+  <b id="ctitle" hidden></b>
+</main>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

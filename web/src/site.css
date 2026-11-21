@@ -47,7 +47,8 @@ p,li,figcaption{text-wrap:pretty}
 .hero-copy{grid-area:copy}
 .hero .lead{font-size:var(--t4);line-height:1.4;max-width:34rem;color:var(--text)}
 .hero .ctas{margin-top:var(--s4)}
-.stage{grid-area:stage;display:flex;justify-content:center;align-items:center;padding:var(--s4) 0 var(--s6)}
+.stage{grid-area:stage;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s6);padding:var(--s4) 0;min-height:680px}
+.flip{min-width:0;white-space:normal;text-align:center}
 .meter{grid-area:meter;margin-top:var(--s6);border-top:1px solid var(--line);padding-top:var(--s3)}
 .meter-now{display:flex;align-items:center;gap:var(--s1);font-size:var(--t2);color:var(--text2)}
 .meter-now b{color:var(--text);font-weight:600}
@@ -133,7 +134,9 @@ main>section:not(.hero)>.wrap{padding-top:var(--s8);padding-bottom:var(--s8)}
 
 @media (min-width:1101px){.carts{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media (max-width:1100px){
-  .top nav{display:none}
+  .top-in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;row-gap:4px}
+  .top nav{order:3;width:100%;overflow-x:auto;gap:var(--s3);padding:4px 0;scrollbar-width:none}
+  .top nav a{white-space:nowrap;padding:8px 0}
   .cpu,.build{grid-template-columns:1fr}
 }
 @media (max-width:900px){

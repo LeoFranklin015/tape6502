@@ -15,7 +15,7 @@ const bots = {
   },
   maze: (m, rnd) => {
     const x = m.mem[0x10], y = m.mem[0x11], dir = m.mem[0x12], dx = [0, -1, 0, 1], dy = [-1, 0, 1, 0];
-    const open = [0, 1, 2, 3].filter((d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]] !== 6);
+    const open = [0, 1, 2, 3].filter((d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]] !== 9);
     const dots = open.filter((d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]] >= 12);
     const pick = dots.length ? dots : open.filter((d) => d !== (dir ^ 2));
     return 'wasd'[(pick.length ? pick : open)[(rnd() * (pick.length || open.length)) | 0]];

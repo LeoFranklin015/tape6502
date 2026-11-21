@@ -1,4 +1,5 @@
-import { mountPocket, fmt, TITLES } from './pocket.js';
+import { mountPocket, fmt } from './pocket.js';
+import { TITLES } from "./carts.js";
 import { t, setLang, getLang, onLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const pk = $('pocket');
@@ -31,7 +32,7 @@ if (matchMedia('(pointer: fine)').matches && !still) addEventListener('pointermo
   body.style.setProperty('--rx', `${7 - y * 10}deg`);
 });
 
-const flipLabel = () => { $('flip').textContent = pk.classList.contains('is-flipped') ? t('Turn it back', '翻回正面') : t('Turn it over', '翻到背面'); };
+const flipLabel = () => { $('flip').textContent = pk.classList.contains('is-flipped') ? t('Turn it back to the screen', '翻回屏幕一面') : t('Turn it over to see the gates switch', '翻到背面，看逻辑门翻转'); };
 $('flip').addEventListener('click', () => { pk.classList.toggle('is-flipped'); body.style.removeProperty('--ry'); flipLabel(); });
 const toFront = () => { if (pk.classList.contains('is-flipped')) $('flip').click(); };
 $('playHere').addEventListener('click', () => { toFront(); pocket.play(pocket.cart); pk.querySelector('[data-screen]').focus({ preventScroll: true }); });

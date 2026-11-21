@@ -9,7 +9,7 @@ const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); 
 const png = (w, h, px) => { const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(x, y).forEach((v, i) => { raw[y * (w * 3 + 1) + 1 + x * 3 + i] = v; }); const ih = Buffer.alloc(13); ih.writeUInt32BE(w); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]); };
 const shots = { breaker: [3_000_000, (m) => { const b = m.mem[0x11], p = m.mem[0x10]; return b < p + 2 ? 'a' : b > p + 3 ? 'd' : null; }],
   invaders: [1_400_000, (m) => (m.cycle >> 15) % 3 ? ' ' : (m.cycle >> 18) % 2 ? 'a' : 'd'],
-  maze: [1_500_000, (m) => { const x = m.mem[0x10], y = m.mem[0x11], dx = [0, -1, 0, 1], dy = [-1, 0, 1, 0], at = (d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]]; const o = [0, 1, 2, 3].filter((d) => at(d) >= 12); return o.length ? 'wasd'[o[0]] : 'wasd'[[0, 1, 2, 3].filter((d) => at(d) !== 6)[(m.cycle >> 13) % 2] ?? 0]; }] };
+  maze: [1_500_000, (m) => { const x = m.mem[0x10], y = m.mem[0x11], dx = [0, -1, 0, 1], dy = [-1, 0, 1, 0], at = (d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]]; const o = [0, 1, 2, 3].filter((d) => at(d) >= 12); return o.length ? 'wasd'[o[0]] : 'wasd'[[0, 1, 2, 3].filter((d) => at(d) !== 9)[(m.cycle >> 13) % 2] ?? 0]; }] };
 shots.volley = [1_200_000, (m) => { const c = m.mem[0x10] + 2, b = m.mem[0x13]; return b < c ? 'w' : b > c ? 's' : null; }];
 shots.tanks = [900_000, (m) => { const y = m.mem[0x32], ey = m.mem[0x33]; return Math.abs(ey - y) > 1 ? (ey > y ? 's' : 'w') : m.mem[0x34] === 3 ? ' ' : 'd'; }];
 const only = process.argv.slice(2);

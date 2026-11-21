@@ -1,3 +1,5 @@
+import './chrome.js';
+import { t, onLang } from './i18n.js';
 import { Console, replay } from './console.js';
 import { checkCycleOnChain } from './chain.js';
 import { ArcadePanel } from './arcade.js';
@@ -5,6 +7,7 @@ import { connectWallet } from './wallet.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
 import { StorePanel } from './store.js';
 import { assemble } from './asm.js';
+import { makeDemo, demoGap } from './demo.js';
 import { keypad, TWO_PLAYER, twoPlayer, setTwoPlayer, onTwoPlayer } from './input.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
@@ -13,7 +16,7 @@ const EMBED = document.body.classList.contains('embed');
 const log = (msg, cls = '') => { const el = $('log'); el.innerHTML += `<span class="${cls}">${msg}</span>\n`; el.scrollTop = el.scrollHeight; };
 
 const CARTS = {
-  snake: { title: 'NAND Snake', hint: 'Arrow keys or WASD to steer. Space to start or restart.' },
+  snake: { title: 'Snake', hint: 'Arrow keys or WASD to steer. Space to start or restart.' },
   fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.', two: '2 players: P1 A/D move, W jump, Space punch, S kick. P2 arrows move and jump, Enter punches, down kicks. 2-player matches are not scored.' },
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
@@ -57,7 +60,24 @@ const rgb = PALETTE.map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)
 let running = false, held = 0, last = performance.now(), lastCycles = 0, ended = false, lastTick = performance.now();
 const CLOCK_KHZ = 150; // fixed console clock: the same speed on every device, and what the contract's real-time limit assumes
 
+let demo = null;
+const shown = () => (demo && !running && machine.cycle === 0 ? demo.m : machine);
+function startDemo() {
+  demo = CARTS[cartName] && cartName !== 'local' ? { m: new Console(chip, cart, seed()), key: makeDemo(cartName), next: 0, overAt: 0, t: performance.now() } : null;
+  if (demo) demo.m.setKey(32);
+  $('cmode').textContent = demo ? t('Demo', '演示') : '';
+}
+function runDemo(ms) {
+  const d = demo, due = Math.min(Math.round(ms * CLOCK_KHZ), CLOCK_KHZ * 50), t0 = performance.now();
+  for (let done = 0; done < due && performance.now() - t0 < 10; done += 500) {
+    d.m.pump(); d.m.run(500);
+    if (d.m.cycle >= d.next) { const k = d.key(d.m); d.next = d.m.cycle + demoGap(cartName); if (k) d.m.setKey(k.charCodeAt(0)); }
+  }
+  if (d.m.gameOver) d.overAt ||= performance.now();
+  if (d.overAt && performance.now() - d.overAt > 2500) startDemo();
+}
 function draw() {
+  const machine = shown();
   const m = machine.mem, cv = ctx.canvas, sprites = m[VDP.MODE] >= 1 && m[VDP.MODE] <= 3, size = sprites ? SIZE : 32;
   if (cv.width !== size) { cv.width = cv.height = size; cv.style.imageRendering = sprites ? 'auto' : ''; }
   if (sprites) drawVDP(ctx, m, machine.score, machine.gameOver);
@@ -76,12 +96,12 @@ function frame() {
     const due = Math.min(Math.round((t0 - lastTick) * CLOCK_KHZ), CLOCK_KHZ * 50);
     lastTick = t0;
     for (let done = 0; done < due && performance.now() - t0 < 14; done += 500) { machine.pump(); machine.run(500); }
-    if (machine.gameOver && !ended) { ended = true; if (arcade?.entry) { running = false; arcade.gameOver(machine); } $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>${arcade?.entry ? "Submit your score on the right" : "Press Space or tap Start to play again"}</div>`; $('overlay').classList.remove('hidden'); $('share').hidden = false; log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
+    if (machine.gameOver && !ended) { ended = true; if (arcade?.entry) { running = false; arcade.gameOver(machine); } $('overlay').classList.remove('attract'); $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>${arcade?.entry ? "Submit your score on the right" : "Press Space or tap Start to play again"}</div>`; $('overlay').classList.remove('hidden'); $('share').hidden = false; log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
     if (!machine.gameOver && ended) { ended = false; $('overlay').classList.add('hidden'); $('share').hidden = true; }
   }
-  if (!running) lastTick = performance.now();
-  const now = performance.now();
-  if (now - last > 500) { $('clock').textContent = `${Math.round((machine.cycle - lastCycles) / (now - last))} kHz`; last = now; lastCycles = machine.cycle; }
+  if (!running) { if (demo && machine.cycle === 0) runDemo(performance.now() - lastTick); lastTick = performance.now(); }
+  const now = performance.now(), cur = shown();
+  if (now - last > 500) { $('clock').textContent = `${Math.max(0, Math.round((cur.cycle - lastCycles) / (now - last)))} kHz`; last = now; lastCycles = cur.cycle; }
   draw();
   requestAnimationFrame(frame);
 }
@@ -90,7 +110,7 @@ const MENU = new Set(['four', 'reversi']);
 function press(k) {
   if ((k === ' ' || k === 'o') && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) {
     const boot = machine.cycle === 0;
-    running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.');
+    running = true; demo = null; lastCycles = 0; $('cmode').textContent = t('Playing', '游戏中'); $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.');
     if (boot && MENU.has(cartName)) { const m = machine; if (twoPlayer()) setTimeout(() => m === machine && m.queueKey(115), 400); return; }
   }
   machine.queueKey(k.charCodeAt(0));
@@ -100,7 +120,8 @@ let cartMeta = CARTS[cartName];
 const syncTwo = () => { const ok = TWO_PLAYER.has(cartName); $('twoP').hidden = !ok; $('twoP').setAttribute('aria-pressed', String(ok && twoPlayer())); $('twoP').textContent = twoPlayer() ? '2 players' : '1 player'; $('hint').textContent = (ok && twoPlayer() && cartMeta.two) || cartMeta.hint || LOCAL_HINT; };
 $('twoP').addEventListener('click', () => setTwoPlayer(!twoPlayer()));
 onTwoPlayer(syncTwo);
-syncTwo();
+$('ctitle').textContent = cartMeta.title; startDemo(); syncTwo();
+onLang(() => { if (demo) $('cmode').textContent = t('Demo', '演示'); else if (running) $('cmode').textContent = t('Playing', '游戏中'); if ($('overlay').classList.contains('attract')) $('overlay').innerHTML = `<span>${EMBED ? t('Tap to play', '点击游玩') : t('Press Start or Space to play', '按开始键或空格键开始')}</span>`; });
 document.querySelectorAll('.dpad button').forEach((b) => b.addEventListener('pointerdown', () => press(b.dataset.k)));
 $('start').addEventListener('click', () => press(' '));
 let touch = null;
@@ -116,8 +137,8 @@ function useCart(name, bytes, s = seed(), meta = CARTS[name] || { title: 'Tourna
   document.querySelectorAll('.carts button').forEach((b) => b.classList.toggle('on', b.dataset.cart === name));
   $('hint').textContent = meta.hint || LOCAL_HINT; $('share').hidden = true;
   $('loaded').textContent = CARTS[name] && name !== 'local' ? '' : `Inserted: ${meta.title} (${bytes.length} bytes)`;
-  $('overlay').innerHTML = `<div>${escHtml(meta.title)}<br>Press Space or tap Start</div>`; $('overlay').classList.remove('hidden');
-  syncTwo();
+  $('ctitle').textContent = meta.title; $('overlay').className = 'overlay attract'; $('overlay').innerHTML = `<span>${EMBED ? t('Tap to play', '点击游玩') : t('Press Start or Space to play', '按开始键或空格键开始')}</span>`;
+  startDemo(); syncTwo();
 }
 const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const builtinName = (bytes) => Object.keys(CARTS).find((k) => k !== 'local' && CARTS[k].bytes && CARTS[k].bytes.length === bytes.length && CARTS[k].bytes.every((v, i) => v === bytes[i]));
@@ -152,6 +173,8 @@ document.querySelectorAll('.carts button').forEach((b) => b.addEventListener('cl
   useCart(b.dataset.cart, await loadCart(b.dataset.cart)); log(`Inserted ${CARTS[b.dataset.cart].title}.`);
 }));
 document.querySelectorAll('.carts button').forEach((b) => b.classList.toggle('on', b.dataset.cart === cartName));
+if ($('cartSel').tagName === 'SELECT') { $('cartSel').value = cartName; $('cartSel').addEventListener('change', async (e) => { useCart(e.target.value, await loadCart(e.target.value)); }); }
+wrap?.addEventListener('click', () => { if (!running) press(' '); });
 $('hint').textContent = CARTS[cartName].hint;
 if (cartName === 'local') useCart('local', cart, seed(), CARTS.local);
 $('share').addEventListener('click', () => {

@@ -1,4 +1,6 @@
 // Cartridge Studio: edit 6502 source, assemble it in the browser (asm.js) and run it on the gate-level console.
+import './chrome.js';
+import { t } from './i18n.js';
 import { Console } from './console.js';
 import { assemble } from './asm.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
@@ -8,18 +10,18 @@ const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3
 const $ = (id) => document.getElementById(id);
 const src = $('src'), gutter = $('gutter'), status = $('status');
 const CLOCK_KHZ = 150;
-const [chip, inc] = await Promise.all([fetch('assets/cpu.tape.json').then((r) => r.json()), fetch('assets/games/console.inc').then((r) => r.text())]);
+const chipP = Promise.all([fetch('assets/cpu.tape.json').then((r) => r.json()), fetch('assets/games/console.inc').then((r) => r.text())]);
 const ctx = $('screen').getContext('2d'), img = ctx.createImageData(32, 32);
 const rgb = PALETTE.map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)));
 $('pal').innerHTML = PALETTE.map((c, i) => `<span style="background:${c}" title="colour ${i}">${i}</span>`).join('');
-let machine = null, bytes = null, running = false, lastTick = 0, last = performance.now(), lastCycles = 0;
+let chip = null, inc = null, machine = null, bytes = null, running = false, lastTick = 0, last = performance.now(), lastCycles = 0;
 
 const lines = () => { const n = src.value.split('\n').length; gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); };
 src.addEventListener('input', () => { lines(); localStorage.setItem('tape6502.studio', src.value); });
 src.addEventListener('scroll', () => { gutter.scrollTop = src.scrollTop; });
 src.addEventListener('keydown', (e) => {
   if (e.key === 'Tab') { e.preventDefault(); src.setRangeText('        ', src.selectionStart, src.selectionEnd, 'end'); src.dispatchEvent(new Event('input')); }
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); build(); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (chip) build(); }
 });
 async function loadExample(name) {
   src.value = await fetch(`assets/games/${name}.s`).then((r) => r.text()); lines();
@@ -28,6 +30,8 @@ async function loadExample(name) {
 $('example').addEventListener('change', (e) => loadExample(e.target.value));
 const saved = localStorage.getItem('tape6502.studio');
 if (saved) { src.value = saved; lines(); } else await loadExample('template');
+[chip, inc] = await chipP;
+$('run').disabled = false; $('boot').hidden = true;
 
 const jump = (line) => { const pos = src.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0); src.focus(); src.setSelectionRange(pos, pos + (src.value.slice(pos).indexOf('\n') + 1 || src.value.length)); src.scrollTop = Math.max(0, (line - 5) * 19.5); };
 status.addEventListener('click', (e) => { const l = e.target.closest('[data-line]'); if (l) jump(+l.dataset.line); });
@@ -36,12 +40,12 @@ function build() {
   const t0 = performance.now();
   const r = assemble(src.value, { file: 'main.s', include: (n) => (n === 'console.inc' ? inc : null) });
   if (r.errors.length) {
-    status.className = 'status bad';
+    status.className = 'asm-status bad';
     status.innerHTML = r.errors.slice(0, 20).map((e) => `<div ${e.file === 'main.s' ? `data-line="${e.line}"` : ''}>${e.file}:${e.line}: ${e.msg.replace(/[&<>]/g, '')}</div>`).join('');
     return false;
   }
   bytes = r.bytes;
-  status.className = 'status ok';
+  status.className = 'asm-status ok';
   status.textContent = `Assembled ${bytes.length.toLocaleString()} bytes at $0900 in ${(performance.now() - t0).toFixed(0)} ms. Running on ${chip.nand.toLocaleString()} NAND gates.`;
   machine = new Console(chip, bytes, crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
   running = true; lastTick = performance.now(); $('overlay').classList.add('hidden'); $('screen').focus();

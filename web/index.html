@@ -26,11 +26,8 @@
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 <header class="top"><div class="wrap top-in">
   <a class="mark" href="./">Tape6502</a>
-  <nav aria-label="Sections"><a href="#games" data-i18n="navGames">Games</a><a href="#cpu" data-i18n="navCpu">The CPU</a><a href="#tournaments" data-i18n="navTour">Tournaments</a><a href="#build" data-i18n="navBuild">Make a cartridge</a></nav>
-  <div class="top-end">
-    <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button></div>
-    <a href="play.html" class="btn btn-2 btn-s" data-i18n="arcade">Open the arcade</a>
-  </div>
+  <nav aria-label="Site"><a href="./#games" data-i18n="navGames">Games</a><a href="./#cpu" data-i18n="navCpu">The CPU</a><a href="./#tournaments" data-i18n="navTour">Tournaments</a><a href="play.html" data-i18n="navArcade">Arcade</a><a href="studio.html" data-i18n="navStudio">Studio</a></nav>
+  <div class="top-end"><div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button></div></div>
 </div></header>
 <main id="main">
 
@@ -40,7 +37,7 @@
     <p class="lead" data-i18n="heroLine">A handheld console whose CPU is 2,978 NAND gates. Tournament scores are settled on X&nbsp;Layer by the same circuit.</p>
     <div class="ctas"><button class="btn btn-1" id="playHere" data-i18n="play">Play it now</button><a class="btn btn-2" href="#tournaments" data-i18n="watch">Watch a cheater get caught</a></div>
   </div>
-  <div class="stage"><div class="pk is-landing" id="pocket"><div class="pk-shadow"></div></div></div>
+  <div class="stage"><div class="pk is-landing" id="pocket"><div class="pk-shadow"></div><div class="pk-body"><i class="pk-layer" style="--i:0"></i><i class="pk-layer" style="--i:1"></i><i class="pk-layer" style="--i:2"></i><i class="pk-layer" style="--i:3"></i><i class="pk-layer" style="--i:4"></i><i class="pk-layer" style="--i:5"></i><i class="pk-layer" style="--i:6"></i><i class="pk-layer" style="--i:7"></i><i class="pk-layer" style="--i:8"></i><i class="pk-layer" style="--i:9"></i><i class="pk-layer" style="--i:10"></i><i class="pk-layer" style="--i:11"></i><i class="pk-layer" style="--i:12"></i><div class="pk-face pk-front"><div class="pk-bezel"><div class="pk-bar"><span class="pk-led" aria-hidden="true"></span><span class="pk-title" data-title>NAND Fighter</span><span class="pk-mode" data-mode>Demo</span></div><button class="pk-screen" data-screen aria-label="Play on the handheld"><canvas width="256" height="256"></canvas><span class="pk-hint" data-hint>Press Start to play</span></button><div class="pk-brand">TAPE6502 <b>POCKET</b></div></div><div class="pk-controls"><div class="pk-dpad" role="group" aria-label="Direction pad"><button data-k="w" class="u" aria-label="Up"></button><button data-k="a" class="l" aria-label="Left"></button><button data-k="d" class="r" aria-label="Right"></button><button data-k="s" class="d" aria-label="Down"></button><i></i></div><div class="pk-ab"><button data-k=" " class="a" aria-label="A, punch or drop">A</button><button data-k="s" class="b" aria-label="B, kick">B</button></div><div class="pk-ss"><button data-act="select">Select</button><button data-act="start">Start</button></div><div class="pk-grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="pk-face pk-back"><div class="pk-window"><canvas data-die></canvas></div><div class="pk-label">2,978 NAND · 143 LATCH<br>TAPED OUT ON X LAYER</div></div></div></div><button id="flip" class="btn btn-2 btn-s flip" data-i18n="flip">Turn it over to see the gates switch</button></div>
   <div class="meter" aria-live="off">
     <p class="meter-now"><span class="live" aria-hidden="true"></span><span data-i18n="running">Running in this tab:</span> <b id="now">NAND Fighter</b></p>
     <dl>
@@ -48,7 +45,6 @@
       <div><dt data-i18n="evals">gate evaluations</dt><dd id="ev">0</dd></div>
       <div><dt data-i18n="speed">kHz in this tab</dt><dd id="spd">–</dd></div>
     </dl>
-    <button id="flip" class="btn btn-2 btn-s" data-i18n="flip">Turn it over</button>
   </div>
 </div></section>
 

@@ -279,21 +279,20 @@ let platBg = null;
 function platformBackground() {
   const c = document.createElement('canvas'); c.width = c.height = SIZE;
   const g = c.getContext('2d'), r = seeded(1981);
-  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#0b0820'); gr.addColorStop(1, '#1d0f2e');
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.5})`; g.fillRect(r() * 256, r() * 200, 1, 1); }
-  g.fillStyle = 'rgba(80,60,140,0.25)';
-  for (let x = 0; x < 256; x += 22) { const h = 30 + r() * 70; g.fillRect(x, 256 - h, 18, h); }
+  // a circuit board: traces for floors, vias, faint routing in the background
+  g.fillStyle = '#0a1a17'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(70,160,130,0.16)'; g.lineWidth = 2;
+  for (let i = 0; i < 14; i++) { const x = r() * 256, y = r() * 256, l = 20 + r() * 60; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.lineTo(x + l + 10, y + 10); g.stroke(); }
+  for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(217,164,65,0.25)'; g.beginPath(); g.arc(r() * 256, r() * 256, 1.5, 0, 7); g.fill(); }
   for (const [f, [a, b]] of SPAN.entries()) {
     const y = FY[f], x0 = a * 8, x1 = (b + 1) * 8;
-    g.fillStyle = '#e8414d'; g.fillRect(x0, y, x1 - x0, 7);
-    g.fillStyle = '#8f1a2a'; g.fillRect(x0, y + 5, x1 - x0, 2);
-    g.strokeStyle = '#8f1a2a'; g.lineWidth = 1;
-    for (let x = x0; x < x1; x += 8) { g.beginPath(); g.moveTo(x + 0.5, y + 1); g.lineTo(x + 4.5, y + 5); g.lineTo(x + 8.5, y + 1); g.stroke(); }
+    g.fillStyle = '#1f6f5c'; g.fillRect(x0, y, x1 - x0, 7);
+    g.fillStyle = '#d9a441'; g.fillRect(x0, y, x1 - x0, 2);
+    g.fillStyle = '#0a1a17'; for (let x = x0 + 6; x < x1 - 2; x += 16) { g.beginPath(); g.arc(x, y + 4.5, 1.5, 0, 7); g.fill(); }
   }
   LADDERS.forEach((lx, f) => {
     const x = lx * 8 + 4, top = FY[f + 1] + 7, bot = FY[f];
-    g.strokeStyle = '#5ce1e6'; g.lineWidth = 2;
+    g.strokeStyle = '#9fb8b0'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(x - 5, top); g.lineTo(x - 5, bot); g.moveTo(x + 5, top); g.lineTo(x + 5, bot); g.stroke();
     g.lineWidth = 1.5; for (let y = top + 4; y < bot; y += 6) { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.stroke(); }
   });
@@ -301,27 +300,27 @@ function platformBackground() {
 }
 
 function climberSprite(g, x, y, mem, t) {
+  // Probe: a small test robot with a visor and an antenna
   const st = mem[PLAT.PST], face = mem[PLAT.FACE] ? -1 : 1, step = (mem[PLAT.WALK] >> 1) & 1;
   g.save(); g.translate(x, y);
   if (st === 3) { g.rotate(Math.PI / 2 * face); g.globalAlpha = t % 8 < 4 ? 1 : 0.5; }
-  if (st === 1) { // back view, arms up the ladder
-    g.fillStyle = '#2fd4c8'; g.fillRect(-4, -14, 8, 8);
-    g.fillStyle = '#168078'; g.fillRect(-4, -6, 3, 6); g.fillRect(1, -6, 3, 6);
-    g.fillStyle = '#f1c27d'; g.fillRect(step ? -7 : 4, -19, 3, 6); g.fillRect(step ? 4 : -7, -15, 3, 6);
-    g.fillStyle = '#2b1b0e'; g.fillRect(-4, -21, 8, 7);
+  if (st === 1) {
+    g.fillStyle = '#e7ecef'; g.fillRect(-5, -18, 10, 12);
+    g.fillStyle = '#7d8a93'; g.fillRect(-4, -6, 3, 6); g.fillRect(1, -6, 3, 6);
+    g.fillRect(step ? -8 : 5, -19, 3, 6); g.fillRect(step ? 5 : -8, -15, 3, 6);
   } else {
     g.scale(face, 1);
-    g.fillStyle = '#168078'; // legs
+    g.fillStyle = '#7d8a93';
     if (st === 2) { g.fillRect(-4, -6, 3, 4); g.fillRect(1, -7, 4, 3); }
     else if (step) { g.fillRect(-5, -6, 3, 6); g.fillRect(2, -6, 3, 6); }
     else { g.fillRect(-2, -6, 3, 6); g.fillRect(0, -6, 3, 6); }
-    g.fillStyle = '#2fd4c8'; g.fillRect(-4, -14, 8, 8);
-    g.fillStyle = '#f5d142'; g.fillRect(-4, -8, 8, 1.5);
-    g.fillStyle = '#f1c27d'; g.fillRect(-3, -21, 7, 7); g.fillRect(3, st === 2 ? -17 : -12, 3, 3);
-    g.fillStyle = '#2b1b0e'; g.fillRect(-3, -22, 7, 3); g.fillRect(-4, -21, 2, 4);
-    g.fillStyle = '#ff4d6d'; g.fillRect(-3, -19, 7, 1.5);
-    g.fillStyle = '#000'; g.fillRect(2, -18, 1.5, 1.5);
+    g.fillStyle = '#e7ecef'; g.fillRect(-5, -18, 10, 12);
+    g.fillStyle = '#16302b'; g.fillRect(-1, -16, 6, 4);
+    g.fillStyle = '#4ff0c8'; g.fillRect(2, -15, 2, 2);
+    g.fillStyle = '#7d8a93'; g.fillRect(5, st === 2 ? -15 : -11, 3, 2);
   }
+  g.strokeStyle = '#7d8a93'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -18); g.lineTo(0, -22); g.stroke();
+  g.fillStyle = '#4ff0c8'; g.fillRect(-1, -24, 2, 2);
   g.restore();
 }
 
@@ -329,33 +328,28 @@ function drawPlatform(g, mem, score, over) {
   const t = ++state.t;
   platBg ||= platformBackground();
   g.drawImage(platBg, 0, 0);
-  // Bit, waiting on the top girder
+  // Bit, a signal beacon on the top trace
   const bx = 120, by = FY[4], hop = mem[PLAT.STAT] === 1 ? Math.abs(Math.sin(t / 4)) * 6 : 0;
-  g.fillStyle = '#ffe066'; g.beginPath(); g.roundRect(bx - 6, by - 16 - hop, 12, 12, 3); g.fill();
-  g.fillStyle = '#1b1720'; g.fillRect(bx - 3, by - 12 - hop, 2, 2); g.fillRect(bx + 1, by - 12 - hop, 2, 2);
-  g.strokeStyle = '#ffe066'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, by - 16 - hop); g.lineTo(bx, by - 21 - hop); g.stroke();
-  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(bx, by - 22 - hop, 2, 0, 7); g.fill();
-  if (!mem[PLAT.STAT] && t % 80 < 50) { g.font = "bold 8px monospace"; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('HELP!', bx + 10, by - 18); }
-  // the Gatekeeper, a big NAND-faced robot by the drum stack
+  g.fillStyle = '#ffe066'; g.fillRect(bx - 5, by - 12 - hop, 10, 12);
+  g.fillStyle = '#1b1720'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', bx, by - 5.5 - hop);
+  if (!mem[PLAT.STAT]) { g.strokeStyle = `rgba(255,224,102,${0.8 - (t % 30) / 40})`; g.lineWidth = 1; g.beginPath(); g.arc(bx, by - 6, 8 + (t % 30) / 3, -2.4, -0.7); g.stroke(); }
+  // the Gatekeeper: a NAND gate on legs that pushes discs out of its output
   const throwing = mem[PLAT.BOSS] > 0, gy = FY[3];
-  g.fillStyle = '#6b4ea8'; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(14, gy - 6 - k * 9, 6, 4.5, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#3b4650'; for (let k = 0; k < 3; k++) { g.fillRect(2, gy - 8 - k * 8, 14, 6); g.fillStyle = '#9fb8b0'; for (let p = 0; p < 4; p++) g.fillRect(4 + p * 3, gy - 2 - k * 8, 1, 1); g.fillStyle = '#3b4650'; }
   g.save(); g.translate(34, gy);
-  g.fillStyle = '#3a3150'; g.fillRect(-9, -10, 6, 10); g.fillRect(3, -10, 6, 10);
-  g.fillStyle = '#8a7bb5'; g.fillRect(-13, -32, 26, 22);
-  g.fillStyle = '#b7aee0'; g.fillRect(-10, -46, 20, 14);
-  g.fillStyle = throwing ? '#ff4d6d' : '#ffe066'; g.fillRect(-6, -42, 4, 3); g.fillRect(2, -42, 4, 3);
-  g.strokeStyle = '#1b1720'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, -35); g.lineTo(2, -35); g.arc(2, -36.5, 1.5, 0, 7); g.stroke();
-  g.fillStyle = '#8a7bb5';
-  if (throwing) { g.fillRect(13, -40, 5, 14); g.fillRect(-18, -40, 5, 14); } else { g.fillRect(13, -30, 5, 16); g.fillRect(-18, -30, 5, 16); }
+  g.fillStyle = '#5a6670'; g.fillRect(-9, -8, 3, 8); g.fillRect(-2, -8, 3, 8);
+  g.fillStyle = '#c9d3d8'; g.beginPath(); g.moveTo(-14, -34); g.lineTo(-2, -34); g.arc(-2, -21, 13, -Math.PI / 2, Math.PI / 2); g.lineTo(-14, -8); g.closePath(); g.fill();
+  g.strokeStyle = '#c9d3d8'; g.lineWidth = 2; g.beginPath(); g.arc(15, -21, 3, 0, 7); g.stroke();
+  g.fillStyle = throwing ? '#ff6b4a' : '#4ff0c8'; g.fillRect(-9, -25, 8, 3);
+  g.fillStyle = '#1b1720'; g.font = 'bold 6px monospace'; g.textAlign = 'center'; g.fillText('NAND', -6, -15);
   g.restore();
-  // drums
+  // discs pushed down the traces
   for (let k = 0; k < 4; k++) {
     const x0 = mem[PLAT.BX + k]; if (x0 === 0xff) continue;
     const f = mem[PLAT.BF + k], d = mem[PLAT.BD + k], x = x0 * 8 + 4, y = FY[f] - 6 + (d ? (6 - d) * 8 : 0);
     g.save(); g.translate(x, y); g.rotate((f & 1 ? 1 : -1) * x0 * 0.9);
-    g.fillStyle = '#ff9a1a'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
-    g.strokeStyle = '#7a3d00'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.moveTo(0, -6); g.lineTo(0, 6); g.stroke();
-    g.beginPath(); g.arc(0, 0, 6, 0, 7); g.stroke();
+    g.fillStyle = '#ff6b4a'; g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(6 * Math.cos(i * Math.PI / 3), 6 * Math.sin(i * Math.PI / 3)); g.closePath(); g.fill();
+    g.fillStyle = '#0a1a17'; g.beginPath(); g.arc(0, 0, 2.2, 0, 7); g.fill();
     g.restore();
   }
   // the player
@@ -364,10 +358,10 @@ function drawPlatform(g, mem, score, over) {
   // HUD
   g.font = "bold 9px monospace"; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#a99fc7'; g.fillText('SCORE', 6, 5);
   g.fillStyle = '#fff'; g.font = "bold 11px monospace"; g.fillText(String(score).padStart(5, '0'), 6, 15);
-  for (let k = 0; k < mem[PLAT.LIVES]; k++) { g.fillStyle = '#2fd4c8'; g.fillRect(6 + k * 9, 30, 6, 6); }
+  for (let k = 0; k < mem[PLAT.LIVES]; k++) { g.fillStyle = '#e7ecef'; g.fillRect(6 + k * 9, 30, 6, 6); }
   g.strokeStyle = '#5ce1e6'; g.lineWidth = 1; g.strokeRect(206.5, 4.5, 44, 26);
   g.font = "bold 8px monospace"; g.textAlign = 'center'; g.fillStyle = '#5ce1e6'; g.fillText(`BONUS  L${mem[PLAT.LEVEL] + 1}`, 228, 7);
   g.font = "bold 11px monospace"; g.fillStyle = '#fff'; g.fillText(String(mem[PLAT.BONUS] * 10), 228, 17);
-  const banner = over ? 'GAME OVER' : mem[PLAT.STAT] === 1 ? 'RESCUED!' : '';
+  const banner = over ? 'GAME OVER' : mem[PLAT.STAT] === 1 ? 'LINKED!' : '';
   if (banner) text(g, banner, 150, 30, ...(over ? ['#ffffff', '#ff4d6d'] : []));
 }

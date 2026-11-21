@@ -2,7 +2,7 @@
 export const ZH = {
   skip: '跳到正文', navGames: '游戏', navCpu: 'CPU', navTour: '锦标赛', navBuild: '制作卡带', arcade: '打开街机',
   heroLine: '一台掌机，它的 CPU 由 2,978 个 NAND 门构成。锦标赛分数由同一个电路在 X Layer 上裁决。',
-  play: '立即游玩', watch: '看作弊者被抓', running: '正在本页运行：', cycles: '周期', evals: '门运算', speed: 'kHz，本页实测', flip: '翻到背面', flipBack: '翻回正面',
+  play: '立即游玩', watch: '看作弊者被抓', running: '正在本页运行：', cycles: '周期', evals: '门运算', speed: 'kHz，本页实测', flip: '翻到背面，看逻辑门翻转', flipBack: '翻回正面',
   gamesLine: '13 款卡带，全部用 6502 汇编从零写成。其中 5 款支持一台掌机上双人对战。点击卡带即可放进掌机。',
   g_fight: '格斗', g_volley: '球拍对战', g_tanks: '坦克对战', g_climber: '梯子与滚桶', g_four: '四子连珠', g_reversi: '黑白棋', g_breaker: '打砖块', g_invaders: '固定射击', g_maze: '迷宫追逐', g_stack: '方块堆叠', g_snake: '贪吃蛇', g_rain: '躲避', g_template: '入门模板', twoP: '1–2 人',
   cpuLine: 'NES 和 Apple II 的 CPU 6502，用 TapeOut 的 NAND 门和锁存器重建。',
@@ -19,6 +19,14 @@ export const ZH = {
   s1: '门级 6502 上的 13 款原创卡带', s2: '锦标赛、保证金声明，以及由真实 TapeOut 电路裁决的单周期争议', s3: '85/15 分成的卡带商店，以及基于商店卡带的锦标赛', s4: 'Studio、本地卡带加载，以及 X 帖子嵌入播放器',
   n1: 'X Layer 主网上的流片与合约', n2: '覆盖全部卡带的高分赛季', n3: '托管到 DeWEB',
   built: '基于 TapeOut 与 X Layer 构建', fArcade: '街机', fStudio: 'Studio', fEmbed: 'X 帖子嵌入播放器',
+  navArcade: '街机', navStudio: 'Studio', demo: '演示', pressStart: '按开始键或空格键开始', start: '开始', aScore: '分数', aClock: '时钟',
+  arcLine: '在门级 6502 上玩 13 款卡带中的任意一款。锦标赛的运行可以在 X Layer 上重放和核验。', twoP: '1–2 名玩家',
+  share: '在 X 上分享分数', verify: '重放并核验本次运行', chainCheck: '在 X Layer 上核验这个周期', loadBin: '载入 .bin 或 .s 文件',
+  aTour: '锦标赛', aPrize: '奖池', aEnds: '剩余时间', aStore: '卡带商店', aStoreLine: '运行在 X Layer 上。开发者获得每笔销售的 85%。',
+  aNetSize: '网表大小', aProc: '处理器合约', aCid: '电路 ID', notTaped: '尚未流片',
+  stLine: '用 6502 汇编写卡带，然后在本页的门级芯片上运行。', example: '示例', run: '运行', stopB: '停止', download: '下载 .bin',
+  playArc: '在街机中游玩', stLoading: '正在载入芯片…', stReady: '芯片已就绪', tapPlay: '点击游玩', moreGames: '全部 13 款游戏',
+  editor: '源代码', preview: '预览', bytesL: '字节', g_template: '入门套件',
 };
 
 let lang = 'en';

@@ -1,16 +1,15 @@
 .pk{--w:300px;--h:520px;--d:42px;--shell:#e6dfcb;--shell2:#cfc5ab;--side:#a89c80;--bez:#1b1720;position:relative;width:var(--w);height:var(--h);perspective:1500px;flex:none}
 .pk-body{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,7deg)) rotateY(var(--ry,-20deg)) rotateZ(var(--rz,0deg));transition:transform .9s cubic-bezier(.16,1,.3,1)}
-.pk.is-landing .pk-body{animation:pk-land 2.6s cubic-bezier(.22,.9,.24,1) both}
+.pk.is-landing .pk-body{animation:pk-land 1.6s cubic-bezier(.22,.9,.24,1) both}
 .pk.is-flipped .pk-body{--ry:160deg}
 @keyframes pk-land{
-  0%{transform:translate3d(0,-115vh,-200px) rotateX(75deg) rotateY(-600deg) rotateZ(-30deg)}
-  58%{transform:translate3d(0,0,0) rotateX(12deg) rotateY(-34deg) rotateZ(2deg)}
-  66%{transform:translate3d(0,8px,0) rotateX(4deg) rotateY(-26deg) scale(1.02,.975)}
-  78%{transform:translate3d(0,-10px,0) rotateX(8deg) rotateY(-21deg)}
+  0%{transform:translate3d(0,-24px,-120px) rotateX(16deg) rotateY(-200deg) rotateZ(-6deg)}
+  62%{transform:translate3d(0,0,0) rotateX(10deg) rotateY(-30deg) rotateZ(1deg)}
+  80%{transform:translate3d(0,-6px,0) rotateX(8deg) rotateY(-22deg)}
   100%{transform:translate3d(0,0,0) rotateX(7deg) rotateY(-20deg)}}
 .pk-shadow{position:absolute;left:8%;right:8%;bottom:-46px;height:46px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);transform:scale(var(--sh,1));transition:transform .9s}
-.pk.is-landing .pk-shadow{animation:pk-shadow 2.6s cubic-bezier(.22,.9,.24,1) both}
-@keyframes pk-shadow{0%{transform:scale(.15);opacity:0}58%{transform:scale(1);opacity:1}66%{transform:scale(1.06)}78%{transform:scale(.94)}100%{transform:scale(1)}}
+.pk.is-landing .pk-shadow{animation:pk-shadow 1.6s cubic-bezier(.22,.9,.24,1) both}
+@keyframes pk-shadow{0%{transform:scale(.7);opacity:.4}62%{transform:scale(1);opacity:1}80%{transform:scale(.96)}100%{transform:scale(1)}}
 .pk-layer,.pk-face{position:absolute;inset:0;border-radius:30px 30px 46px 46px}
 .pk-layer{background:var(--side);transform:translateZ(calc(var(--d) * (var(--i) / 12 - .5)))}
 .pk-layer:nth-child(odd){background:#9e9276}
@@ -24,7 +23,7 @@
 .pk-title{flex:1;color:#ece6d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-mode{color:#c9a227}
 .pk-screen{all:unset;position:relative;display:block;cursor:pointer;line-height:0}
-.pk-screen canvas{width:100%;aspect-ratio:1;display:block;background:#07041f;border-radius:3px}
+.pk-screen canvas{width:100%;aspect-ratio:1;display:block;background:#07041f url(../assets/thumbs/fight.png) center/cover;image-rendering:auto;border-radius:3px}
 .pk-screen:focus-visible{outline:2px solid #2fb3a6;outline-offset:3px}
 .pk-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0d0b10;background:#c9a227;padding:6px 9px;white-space:nowrap}
 .pk-brand{font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.22em;color:#8a8194;margin-top:10px}.pk-brand b{font-weight:400;color:#c9a227}
