@@ -4,8 +4,8 @@ import { Console } from './console.js';
 import { fighterKey } from './attract.js';
 import { autopilotKey } from './autopilot.js';
 
-export const CARTS = ['fight', 'breaker', 'invaders', 'maze', 'stack', 'snake', 'rain', 'template'];
-const FAST = new Set(['snake', 'breaker', 'invaders', 'maze']);
+export const CARTS = ['fight', 'volley', 'tanks', 'breaker', 'invaders', 'maze', 'stack', 'snake', 'rain', 'template'];
+const FAST = new Set(['snake', 'breaker', 'invaders', 'maze', 'volley', 'tanks']);
 const KHZ = 150, TICK = 33, DEMO_MS = 16000;
 const chip = await fetch('../assets/cpu.tape.json').then((r) => r.json());
 const roms = {};
@@ -31,6 +31,14 @@ function demoKey() {
     const x = m.mem[0x10], y = m.mem[0x11], dx = [0, -1, 0, 1], dy = [-1, 0, 1, 0], at = (d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]];
     const open = [0, 1, 2, 3].filter((d) => at(d) !== 6), dots = open.filter((d) => at(d) >= 12), pick = dots.length ? dots : open;
     return 'wasd'[pick[(Math.random() * pick.length) | 0]];
+  }
+  if (name === 'volley') { const c = m.mem[0x10] + 2, b = m.mem[0x13]; return Math.random() < 0.2 ? null : b < c ? 'w' : b > c ? 's' : null; }
+  if (name === 'tanks') {
+    const x = m.mem[0x30], y = m.mem[0x32], ex = m.mem[0x31], ey = m.mem[0x33], d = m.mem[0x34];
+    if (Math.random() < 0.25) return 'wasd'[(Math.random() * 4) | 0];
+    if (Math.abs(ey - y) <= 1) { const f = ex > x ? 3 : 1; return d === f ? ' ' : 'wasd'[f]; }
+    if (Math.abs(ex - x) <= 1) { const f = ey > y ? 2 : 0; return d === f ? ' ' : 'wasd'[f]; }
+    return ey > y ? 's' : 'w';
   }
   const r = Math.random();
   if (name === 'stack') return r < 0.35 ? 'a' : r < 0.7 ? 'd' : r < 0.9 ? 'w' : ' ';

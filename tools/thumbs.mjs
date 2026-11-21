@@ -10,7 +10,10 @@ const png = (w, h, px) => { const raw = Buffer.alloc((w * 3 + 1) * h); for (let 
 const shots = { breaker: [3_000_000, (m) => { const b = m.mem[0x11], p = m.mem[0x10]; return b < p + 2 ? 'a' : b > p + 3 ? 'd' : null; }],
   invaders: [1_400_000, (m) => (m.cycle >> 15) % 3 ? ' ' : (m.cycle >> 18) % 2 ? 'a' : 'd'],
   maze: [1_500_000, (m) => { const x = m.mem[0x10], y = m.mem[0x11], dx = [0, -1, 0, 1], dy = [-1, 0, 1, 0], at = (d) => m.mem[0x3000 + (y + dy[d]) * 32 + x + dx[d]]; const o = [0, 1, 2, 3].filter((d) => at(d) >= 12); return o.length ? 'wasd'[o[0]] : 'wasd'[[0, 1, 2, 3].filter((d) => at(d) !== 6)[(m.cycle >> 13) % 2] ?? 0]; }] };
-for (const [name, [cycles, bot]] of Object.entries(shots)) {
+shots.volley = [1_200_000, (m) => { const c = m.mem[0x10] + 2, b = m.mem[0x13]; return b < c ? 'w' : b > c ? 's' : null; }];
+shots.tanks = [900_000, (m) => { const y = m.mem[0x32], ey = m.mem[0x33]; return Math.abs(ey - y) > 1 ? (ey > y ? 's' : 'w') : m.mem[0x34] === 3 ? ' ' : 'd'; }];
+const only = process.argv.slice(2);
+for (const [name, [cycles, bot]] of Object.entries(shots).filter(([n]) => !only.length || only.includes(n))) {
   const m = new Console(chip, new Uint8Array(fs.readFileSync(`web/assets/${name}.bin`)), 0x5eed1234);
   m.setKey(32);
   while (m.cycle < cycles) { m.run(4000); const k = bot(m); if (k) m.setKey(k.charCodeAt(0)); }

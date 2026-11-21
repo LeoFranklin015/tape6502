@@ -39,15 +39,15 @@
 .pk-dpad i{left:32px;top:32px;box-shadow:none}
 .pk-dpad button:active,.pk-dpad button.on{background:#3a3342;box-shadow:inset 0 1px 0 rgba(0,0,0,.45)}
 .pk-ab{position:absolute;right:4px;top:28px;width:112px;height:80px;transform:rotate(-22deg)}
-.pk-ab button{position:absolute;width:46px;height:46px;border-radius:50%;background:#b8733a;color:rgba(255,255,255,.75);font:400 .7rem/46px "Michroma",sans-serif;text-align:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 3px 6px rgba(0,0,0,.25)}
-.pk-ab .a{right:0;top:0}.pk-ab .b{left:0;top:26px;background:#8f5a2e}
+.pk-ab button{position:absolute;width:46px;height:46px;border-radius:50%;background:#b8733a;color:#2a170a;font:400 .7rem/46px "Michroma",sans-serif;text-align:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 3px 6px rgba(0,0,0,.25)}
+.pk-ab .a{right:0;top:0}.pk-ab .b{left:0;top:26px;background:#a9672f}
 .pk-ab button:active{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.28)}
-.pk-ss{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:20px}
-.pk-ss button{font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#6e6552;padding:16px 0 0;position:relative;width:62px;text-align:center}
+.pk-ss{position:absolute;left:42%;bottom:34px;transform:translateX(-50%);display:flex;gap:20px}
+.pk-ss button{font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#4e4638;padding:16px 0 0;position:relative;width:62px;text-align:center}
 .pk-ss button::before{content:"";position:absolute;left:8px;right:8px;top:0;height:10px;border-radius:6px;background:#8a7f68;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .pk-ss button:active::before{transform:translateY(1px)}
-.pk-grille{position:absolute;right:16px;bottom:22px;display:flex;gap:7px;transform:rotate(-28deg)}
-.pk-grille i{width:5px;height:42px;border-radius:3px;background:rgba(80,70,52,.32);box-shadow:inset 0 2px 2px rgba(0,0,0,.25)}
+.pk-grille{position:absolute;right:12px;bottom:12px;display:flex;gap:5px;transform:rotate(-28deg)}
+.pk-grille i{width:5px;height:34px;border-radius:3px;background:rgba(80,70,52,.32);box-shadow:inset 0 2px 2px rgba(0,0,0,.25)}
 .pk-window{width:200px;height:200px;background:#0d0b10;padding:10px;border-radius:6px;box-shadow:inset 0 3px 10px rgba(0,0,0,.8),0 0 0 6px #c9a227}
 .pk-window canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 .pk-label{font:400 .69rem/1.7 "Michroma",sans-serif;letter-spacing:.16em;color:#6e6552;text-align:center}

@@ -18,7 +18,8 @@ const deploy = async (a, ...args) => (await new ethers.ContractFactory(a.abi, a.
 // the built-in catalog, as published by the Tape6502 team: [cartridge file, store name, price in OKB, supply (0 = unlimited)]
 const CATALOG = [['fight', 'NAND Fighter', '0.002', 1000], ['stack', 'Gate Stack', '0.001', 0], ['snake', 'NAND Snake', '0', 0],
   ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash (starter kit)', '0', 0],
-  ['breaker', 'Gate Breaker', '0', 0], ['invaders', 'Gate Invaders', '0.001', 0], ['maze', 'Gate Chase', '0.001', 0]];
+  ['breaker', 'Gate Breaker', '0', 0], ['invaders', 'Gate Invaders', '0.001', 0], ['maze', 'Gate Chase', '0.001', 0],
+  ['volley', 'Gate Volley', '0', 0], ['tanks', 'Gate Tanks', '0.001', 0]];
 
 let arcade, store;
 if (chain.arcade && !env.REDEPLOY) arcade = new ethers.Contract(chain.arcade, art.abi, signer);
@@ -28,8 +29,13 @@ else {
   chain.arcadeBlock = await provider.getBlockNumber();
   console.log('deployed arcade', chain.arcade);
 }
-if (chain.store && !env.REDEPLOY) store = new ethers.Contract(chain.store, storeArt.abi, signer);
-else {
+if (chain.store && !env.REDEPLOY) {
+  store = new ethers.Contract(chain.store, storeArt.abi, signer);
+  for (const [file, name, price, supply] of CATALOG.slice(Number(await store.cartCount()))) {
+    await (await store.publish(name, fs.readFileSync(`games/build/${file}.bin`), ethers.parseEther(price), supply)).wait();
+    console.log(`published ${name} at ${price} OKB`);
+  }
+} else {
   store = await deploy(storeArt);
   chain.store = await store.getAddress();
   chain.storeBlock = await provider.getBlockNumber();

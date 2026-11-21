@@ -3,7 +3,7 @@ import fs from 'fs';
 import { assemble } from '../web/src/asm.js';
 
 let fail = 0;
-for (const name of ['snake', 'rain', 'stack', 'fight', 'template', 'breaker', 'invaders', 'maze']) {
+for (const name of ['snake', 'rain', 'stack', 'fight', 'template', 'breaker', 'invaders', 'maze', 'volley', 'tanks']) {
   const r = assemble(fs.readFileSync(`games/${name}.s`, 'utf8'), { file: `${name}.s`, include: (f) => fs.readFileSync(`games/${f}`, 'utf8') });
   const ref = fs.readFileSync(`games/build/${name}.bin`);
   const same = !r.errors.length && Buffer.from(r.bytes).equals(ref);

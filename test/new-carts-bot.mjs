@@ -1,4 +1,4 @@
-// Brick breaker, space shooter and maze chase: a simple bot plays each until game over, then Space restarts it.
+// Brick breaker, space shooter, maze chase, paddle duel and tank duel: a simple bot plays each until game over, then Space restarts it.
 import fs from 'fs';
 import { Console } from '../web/src/console.js';
 import { assemble } from '../web/src/asm.js';
@@ -20,15 +20,25 @@ const bots = {
     const pick = dots.length ? dots : open.filter((d) => d !== (dir ^ 2));
     return 'wasd'[(pick.length ? pick : open)[(rnd() * (pick.length || open.length)) | 0]];
   },
+  volley: (m) => { const c = m.mem[0x10] + 2, b = m.mem[0x13]; return b < c ? 'w' : b > c ? 's' : null; },
+  tanks: (m, rnd) => {
+    const x = m.mem[0x30], y = m.mem[0x32], ex = m.mem[0x31], ey = m.mem[0x33], d = m.mem[0x34];
+    if (rnd() < 0.25) return 'wasd'[(rnd() * 4) | 0];
+    if (Math.abs(ey - y) <= 1) { const f = ex > x ? 3 : 1; return d === f ? ' ' : 'wasd'[f]; }
+    if (Math.abs(ex - x) <= 1) { const f = ey > y ? 2 : 0; return d === f ? ' ' : 'wasd'[f]; }
+    return ey > y ? 's' : 'w';
+  },
 };
 let fail = false;
-for (const [name, bot] of Object.entries(bots)) {
+const only = process.argv.slice(2);
+for (const [name, bot] of Object.entries(bots).filter(([n]) => !only.length || only.includes(n))) {
   const m = new Console(chip, build(name), 0x1234abcd);
   let s = 7; const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32);
   let last = -1;
   m.run(20000);
   while (!m.gameOver && m.cycle < 40_000_000) {
     m.run(name === 'maze' ? 9000 : 3000);
+    if (m.gameOver) break;
     if (m.score < last) { fail = true; console.log(name, 'score went down'); }
     last = m.score;
     const k = bot(m, rnd); if (k) m.setKey(k.charCodeAt(0));

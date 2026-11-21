@@ -19,6 +19,8 @@ const CARTS = {
   breaker: { title: 'Gate Breaker', hint: 'Left/right (A/D) move the paddle. Break every brick; higher rows score more. Three balls. Space restarts.' },
   invaders: { title: 'Gate Invaders', hint: 'Left/right (A/D) move, Space fires. Shoot the swarm before it lands; top rows score more. Space restarts.' },
   maze: { title: 'Gate Chase', hint: 'Arrows/WASD steer. Eat every dot; green chips let you catch the glitches for 10 points. Space restarts.' },
+  volley: { title: 'Gate Volley', hint: 'Up/down (W/S) move your paddle on the left; the chip plays the right. First to 7 points. Space restarts.' },
+  tanks: { title: 'Gate Tanks', hint: 'WASD/arrows turn and drive, Space fires. Hit the chip\'s red tank 9 times before it hits you. Space restarts.' },
   template: { title: 'Gem Dash', hint: 'Arrows/WASD move. Grab gems before the timer runs out. Space restarts. This is the dev kit starter cartridge.' },
 };
 const MAX_CART = 0xF600 - 0x100;
