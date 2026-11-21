@@ -22,6 +22,9 @@ const CARTS = {
   maze: { title: 'Gate Chase', hint: 'Arrows/WASD steer. Eat every dot; green chips let you catch the glitches for 10 points. Space restarts.' },
   volley: { title: 'Gate Volley', hint: 'Up/down (W/S) move your paddle on the left; the chip plays the right. First to 7 points. Space restarts.', two: '2 players: P1 W/S on the left, P2 up/down arrows on the right. First to 7. 2-player matches are not scored.' },
   tanks: { title: 'Gate Tanks', hint: 'WASD/arrows turn and drive, Space fires. Hit the chip\'s red tank 9 times before it hits you. Space restarts.', two: '2 players: P1 WASD + Space (green), P2 arrows + Enter (red). First to 9 hits. 2-player matches are not scored.' },
+  climber: { title: 'Gate Climber', hint: 'A/D walk, W/S climb ladders, Space jumps. Climb past the rolling drums and free Bit at the top. 10 per drum jumped, 100 + bonus per rescue. Space restarts.' },
+  four: { title: 'Gate Four', hint: 'W/S pick 1 or 2 players, Space starts. A/D move, Space drops. Line up four before the chip does. Space returns to the menu after a loss.', two: '2 players: choose 2 players in the menu. P1 A/D + Space, P2 left/right arrows + Enter, taking turns. First to 3 wins. 2-player matches are not scored.' },
+  reversi: { title: 'Gate Reversi', hint: 'W/S pick 1 or 2 players, Space starts. WASD move, Space places a disc on a marked square. Outflank the chip to flip its discs.', two: '2 players: choose 2 players in the menu. P1 WASD + Space, P2 arrows + Enter, taking turns. Best of 3. 2-player matches are not scored.' },
   template: { title: 'Gem Dash', hint: 'Arrows/WASD move. Grab gems before the timer runs out. Space restarts. This is the dev kit starter cartridge.' },
 };
 const MAX_CART = 0xF600 - 0x100;
@@ -83,11 +86,17 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+const MENU = new Set(['four', 'reversi']);
 function press(k) {
-  if ((k === ' ' || k === 'o') && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
+  if ((k === ' ' || k === 'o') && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) {
+    const boot = machine.cycle === 0;
+    running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.');
+    if (boot && MENU.has(cartName)) { const m = machine; if (twoPlayer()) setTimeout(() => m === machine && m.queueKey(115), 400); return; }
+  }
   machine.queueKey(k.charCodeAt(0));
 }
 keypad({ send: press, cart: () => cartName });
+let cartMeta = CARTS[cartName];
 const syncTwo = () => { const ok = TWO_PLAYER.has(cartName); $('twoP').hidden = !ok; $('twoP').setAttribute('aria-pressed', String(ok && twoPlayer())); $('twoP').textContent = twoPlayer() ? '2 players' : '1 player'; $('hint').textContent = (ok && twoPlayer() && cartMeta.two) || cartMeta.hint || LOCAL_HINT; };
 $('twoP').addEventListener('click', () => setTwoPlayer(!twoPlayer()));
 onTwoPlayer(syncTwo);
@@ -111,7 +120,6 @@ function useCart(name, bytes, s = seed(), meta = CARTS[name] || { title: 'Tourna
   syncTwo();
 }
 const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-let cartMeta = CARTS[cartName];
 const builtinName = (bytes) => Object.keys(CARTS).find((k) => k !== 'local' && CARTS[k].bytes && CARTS[k].bytes.length === bytes.length && CARTS[k].bytes.every((v, i) => v === bytes[i]));
 const playLocal = (bytes, title) => { const b = builtinName(bytes); useCart(b || 'local', bytes, seed(), b ? CARTS[b] : { title, hint: LOCAL_HINT }); };
 

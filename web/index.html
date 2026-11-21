@@ -49,12 +49,14 @@
 <section class="versus" id="versus">
   <div class="vs-head">
     <h2>Two players.<br>One chip.</h2>
-    <p>The arcade started with duels. These three are ours, written from scratch in 6502 assembly, and the opponent across the screen is the same NAND-gate CPU that runs the game.</p>
+    <p>The arcade started with duels. These five are ours, written from scratch in 6502 assembly, and the opponent across the screen is the same NAND-gate CPU that runs the game.</p>
   </div>
   <div class="vs-tabs" role="tablist" aria-label="Duel cartridges">
     <button role="tab" aria-selected="true" data-vs="fight"><i>01</i>NAND Fighter</button>
     <button role="tab" aria-selected="false" data-vs="volley"><i>02</i>Gate Volley</button>
     <button role="tab" aria-selected="false" data-vs="tanks"><i>03</i>Gate Tanks</button>
+    <button role="tab" aria-selected="false" data-vs="four"><i>04</i>Gate Four</button>
+    <button role="tab" aria-selected="false" data-vs="reversi"><i>05</i>Gate Reversi</button>
   </div>
   <div class="vs-panel" role="tabpanel">
     <figure class="vs-screen"><img id="vsImg" src="assets/thumbs/fight.png" alt="NAND Fighter running on the Pocket" width="128" height="128"></figure>
@@ -70,8 +72,9 @@
     </div>
   </div>
 
-  <div class="shelf-head"><h2>And seven more in the box.</h2><p>Every cartridge is a tournament: the score the chip writes to memory is the score that gets verified.</p></div>
+  <div class="shelf-head"><h2>And eight more in the box.</h2><p>Every cartridge is a tournament: the score the chip writes to memory is the score that gets verified.</p></div>
   <ul class="shelf" id="shelf">
+    <li><button data-cart="climber"><img src="assets/thumbs/climber.png" alt="" width="128" height="128"><b>Gate Climber</b><span>Ladders and barrels</span></button></li>
     <li><button data-cart="stack"><img src="assets/thumbs/stack.png" alt="" width="128" height="128"><b>Gate Stack</b><span>Falling blocks</span></button></li>
     <li><button data-cart="breaker"><img src="assets/thumbs/breaker.png" alt="" width="128" height="128"><b>Gate Breaker</b><span>Brick breaker</span></button></li>
     <li><button data-cart="invaders"><img src="assets/thumbs/invaders.png" alt="" width="128" height="128"><b>Gate Invaders</b><span>Fixed shooter</span></button></li>

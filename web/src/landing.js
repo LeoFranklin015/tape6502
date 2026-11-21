@@ -35,6 +35,8 @@ document.addEventListener('click', (e) => { const b = e.target.closest('main [da
 const DUELS = {
   fight: ['Fighting', 'NAND Fighter', 'Best of three rounds against a fighter the chip controls. Punch, kick, block and jump, and it gets sharper every round.', 'A/D move · W jump · Space punch · S kick', 'Rounds won plus health left'],
   volley: ['Paddle duel', 'Gate Volley', 'Two paddles, one ball, the net down the middle. You hold the left side and the chip plays the right. The ball speeds up with every return, and the chip gets quicker each time you score.', 'W/S or up/down move', '10 per point, 1 per return, 50 for winning to 7'],
+  four: ['Four in a row', 'Gate Four', 'Drop discs, line up four. Pass the Pocket between two players, or play the chip: it takes wins, blocks yours and gets sharper every game you win.', 'A/D move · Space drops · W/S menu', '50 + 1 per empty cell per win, 10 per draw'],
+  reversi: ['Disc flipping', 'Gate Reversi', 'Outflank to flip. Every legal square is marked for you; the chip plays the corners and edges harder each game. Two players take turns on one Pocket.', 'WASD move · Space places · W/S menu', '50 + your disc lead per win, 10 per draw'],
   tanks: ['Tank duel', 'Gate Tanks', 'Two tanks in an arena with cover. Turn, drive and fire; the chip lines up its shots and hunts you around the blocks.', 'WASD drive · Space fires', '10 per hit, 50 for reaching 9 hits first'],
 };
 document.querySelector('.vs-tabs').addEventListener('click', (e) => {

@@ -402,7 +402,7 @@ hits:   ldx #3
         ldy PST
         cpy #2
         bne @hit
-        cmp #2
+        cmp #1                  ; any height clears a drum
         bcc @hit
         lda bits,x
         bit SCORED

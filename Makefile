@@ -2,7 +2,7 @@
 YOSYS ?= yowasp-yosys
 FORGE ?= $(shell command -v forge || echo $(HOME)/.foundry/bin/forge)
 
-CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin games/build/fight.bin games/build/template.bin games/build/breaker.bin games/build/invaders.bin games/build/maze.bin games/build/volley.bin games/build/tanks.bin
+CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin games/build/fight.bin games/build/template.bin games/build/breaker.bin games/build/invaders.bin games/build/maze.bin games/build/volley.bin games/build/tanks.bin games/build/four.bin games/build/reversi.bin games/build/climber.bin
 
 all: netlist/cpu.tape.json $(CARTS) web-assets
 
@@ -40,6 +40,9 @@ test: build/run_cart $(CARTS)
 	node test/asm-vs-ca65.mjs
 	node test/template-bot.mjs
 	node test/new-carts-bot.mjs
+	node test/two-player.mjs
+	node test/board-bot.mjs
+	node test/climber-bot.mjs
 
 # Ask the taped-out circuit (web/assets/chain.json) to compute cycles and compare bit for bit
 test-chain:

@@ -179,6 +179,7 @@ const DISC = [null, ['#ff6b81', '#c2183a'], ['#ffe066', '#d99a00']];
 const bstate = { cells: new Uint8Array(64), drop: -1, t0: 0, flips: new Map() };
 
 function disc(g, x, y, r, who, alpha = 1) {
+  if (!DISC[who]) return;
   const [hi, lo] = DISC[who];
   g.globalAlpha = alpha;
   const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
@@ -195,8 +196,8 @@ function label(g, s, x, y, size, color, align = 'center') {
 
 function drawBoard(g, mem, score, over) {
   const t = ++state.t, game = mem[BOARD.GAME], stat = mem[BOARD.STAT], two = mem[BOARD.TWO], turn = mem[BOARD.TURN];
-  const four = game === 0, cols = four ? 7 : 8, rows = four ? 6 : 8, cell = four ? 30 : 26;
-  const bw = cols * cell, bh = rows * cell, ox = (256 - bw) / 2, oy = four ? 58 : 40;
+  const four = game === 0, cols = four ? 7 : 8, rows = four ? 6 : 8, cell = four ? 28 : 24;
+  const bw = cols * cell, bh = rows * cell, ox = (256 - bw) / 2, oy = four ? 68 : 44;
   const bgr = g.createLinearGradient(0, 0, 0, 256); bgr.addColorStop(0, '#16112a'); bgr.addColorStop(1, '#0a0814');
   g.fillStyle = bgr; g.fillRect(0, 0, 256, 256);
   const name = four ? 'GATE FOUR' : 'GATE REVERSI', p2 = two ? 'P2' : 'CHIP';
@@ -266,7 +267,7 @@ function drawBoard(g, mem, score, over) {
   // status line
   const who = (n) => (n === 1 ? 'P1' : p2);
   const msg = over ? 'GAME OVER' : stat === 3 ? 'DRAW' : stat === 1 || stat === 2 ? `${who(stat)} WINS` : human ? `${who(turn)} TO MOVE` : 'CHIP THINKING';
-  label(g, msg, 128, 244, 12, stat ? '#ffe066' : '#d8d2ea');
+  label(g, msg, 128, 249, 11, stat ? '#ffe066' : '#d8d2ea');
   if (over && t % 60 < 40) label(g, 'SPACE: MENU', 128, four ? 40 : 30, 9, '#fff');
 }
 

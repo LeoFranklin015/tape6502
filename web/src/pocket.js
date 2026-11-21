@@ -3,7 +3,7 @@ import { drawVDP, VDP } from './vdp.js';
 import { decodeNetlist } from './tapecpu.js';
 import { keypad } from './input.js';
 
-export const TITLES = { fight: 'NAND Fighter', volley: 'Gate Volley', tanks: 'Gate Tanks', breaker: 'Gate Breaker', invaders: 'Gate Invaders', maze: 'Gate Chase', stack: 'Gate Stack', snake: 'Snake', rain: 'Gate Rain', template: 'Gem Dash' };
+export const TITLES = { fight: 'NAND Fighter', volley: 'Gate Volley', tanks: 'Gate Tanks', climber: 'Gate Climber', four: 'Gate Four', reversi: 'Gate Reversi', breaker: 'Gate Breaker', invaders: 'Gate Invaders', maze: 'Gate Chase', stack: 'Gate Stack', snake: 'Snake', rain: 'Gate Rain', template: 'Gem Dash' };
 const PALETTE = ['#000000', '#ffffff', '#e04848', '#70e0e0', '#c040c0', '#40b040', '#3030c0', '#e0e040', '#d08030', '#805000', '#ff7070', '#505050', '#808080', '#9cff8c', '#7070ff', '#b0b0b0'];
 const RGB = PALETTE.map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)));
 export const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + ' B' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : n.toLocaleString('en-US');

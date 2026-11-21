@@ -4,14 +4,15 @@ import { Console } from './console.js';
 import { fighterKey } from './attract.js';
 import { autopilotKey } from './autopilot.js';
 
-export const CARTS = ['fight', 'volley', 'tanks', 'breaker', 'invaders', 'maze', 'stack', 'snake', 'rain', 'template'];
-const FAST = new Set(['snake', 'breaker', 'invaders', 'maze', 'volley', 'tanks']);
+export const CARTS = ['fight', 'volley', 'tanks', 'climber', 'four', 'reversi', 'breaker', 'invaders', 'maze', 'stack', 'snake', 'rain', 'template'];
+const FAST = new Set(['snake', 'breaker', 'invaders', 'maze', 'volley', 'tanks', 'climber', 'four', 'reversi']);
 const KHZ = 150, TICK = 33, DEMO_MS = 16000;
 const chip = await fetch('../assets/cpu.tape.json').then((r) => r.json());
 const roms = {};
 const rom = async (n) => (roms[n] ||= new Uint8Array(await (await fetch(`../assets/${n}.bin`)).arrayBuffer()));
 const seed = () => (Math.random() * 2 ** 32) >>> 0;
 const base = 2 + chip.nIn;
+let this4 = 0, aim = null;
 let idx = 0, m = null, demo = true, startedAt = 0, nextKey = 0, dir = 'd', total = 0, overAt = 0;
 
 async function load(i, asDemo) {
@@ -39,6 +40,29 @@ function demoKey() {
     if (Math.abs(ey - y) <= 1) { const f = ex > x ? 3 : 1; return d === f ? ' ' : 'wasd'[f]; }
     if (Math.abs(ex - x) <= 1) { const f = ey > y ? 2 : 0; return d === f ? ' ' : 'wasd'[f]; }
     return ey > y ? 's' : 'w';
+  }
+  if (name === 'climber') {
+    const P = (a) => m.mem[0x600 + a], x = P(4), f = P(5), want = [24, 7, 26, 12][f] ?? 15, dir = want > x ? 1 : -1;
+    if (P(0x11) || P(3) === 2) return null;
+    if (P(3) === 1) return 'w';
+    for (let k = 0; k < 4; k++) {
+      const bx = P(8 + k), d = Math.abs(bx - x);
+      if (bx !== 0xff && P(0xc + k) === f && !P(0x14 + k) && (f & 1 ? 1 : -1) * (x - bx) > 0 && d <= 4) return d <= 3 ? ' ' : null;
+    }
+    return x === want ? 'w' : dir > 0 ? 'd' : 'a';
+  }
+  if (name === 'four' || name === 'reversi') {
+    const P = (a) => m.mem[0x600 + a];
+    if (P(4) === 4) return ' ';
+    if (P(4) || P(3) !== 1) return null;
+    if (name === 'four') { if (!this4) this4 = (Math.random() * 7) | 0; const c = this4 - 1; if (P(2) !== c) return P(2) > c ? 'a' : 'd'; this4 = 0; return ' '; }
+    const legal = []; for (let i = 0; i < 64; i++) if (m.mem[0x610 + i] === 3) legal.push(i);
+    if (!legal.length) return null;
+    const to = (aim ??= legal[(Math.random() * legal.length) | 0]), cur = P(2);
+    if (m.mem[0x610 + to] !== 3) { aim = null; return null; }
+    if (cur >> 3 !== to >> 3) return cur >> 3 > to >> 3 ? 'w' : 's';
+    if ((cur & 7) !== (to & 7)) return (cur & 7) > (to & 7) ? 'a' : 'd';
+    aim = null; return ' ';
   }
   const r = Math.random();
   if (name === 'stack') return r < 0.35 ? 'a' : r < 0.7 ? 'd' : r < 0.9 ? 'w' : ' ';
