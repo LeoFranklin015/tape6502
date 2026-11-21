@@ -29,6 +29,18 @@
   </section>
   <section class="panel">
     <div class="cart"><div class="label">Cartridge</div><div class="value">NAND Snake</div></div>
+    <div class="tour" id="tour" hidden>
+      <div class="row"><div><div class="label">Tournament</div><div id="tname" class="value">-</div></div>
+        <div><div class="label">Prize</div><div id="prize" class="value mono">-</div></div>
+        <div><div class="label">Ends in</div><div id="ends" class="value mono">-</div></div></div>
+      <div class="actions">
+        <button id="enter">Enter tournament (free)</button>
+        <button id="submit" hidden>Submit score</button>
+        <button id="cheat" class="ghost" hidden>Send a cheater</button>
+      </div>
+      <div id="wallet" class="hint"></div>
+      <table class="board"><thead><tr><td>#</td><td>Player</td><td>Score</td><td>Status</td></tr></thead><tbody id="board"></tbody></table>
+    </div>
     <div class="grid">
       <div><div class="label">Score</div><div id="score" class="big">0</div></div>
       <div><div class="label">Clock</div><div id="clock" class="big">0 kHz</div></div>

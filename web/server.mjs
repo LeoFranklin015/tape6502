@@ -5,6 +5,7 @@ import path from 'path';
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.RPC_URL || 'https://rpc.xlayer.tech';
+const FORK = !!process.env.FORK_DEMO; // enables /faucet and /demo/cheat for local fork demos
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png' };
 
@@ -15,6 +16,17 @@ http.createServer(async (req, res) => {
       const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: Buffer.concat(chunks) });
       res.writeHead(r.status, { 'content-type': 'application/json' });
       return res.end(Buffer.from(await r.arrayBuffer()));
+    }
+    if (FORK && req.method === 'POST' && (req.url === '/faucet' || req.url === '/demo/cheat')) {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      if (req.url === '/faucet') {
+        const { address } = JSON.parse(Buffer.concat(chunks).toString());
+        if (!/^0x[0-9a-fA-F]{40}$/.test(address)) { res.writeHead(400); return res.end('bad address'); }
+        await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'anvil_setBalance', params: [address, '0x16345785d8a0000'] }) });
+        res.writeHead(200); return res.end('ok');
+      }
+      const r = await fetch('http://localhost:8090/cheat', { method: 'POST' });
+      res.writeHead(r.status, { 'content-type': 'application/json' }); return res.end(await r.text());
     }
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = path.join(ROOT, rel.endsWith('/') ? rel + 'index.html' : rel);

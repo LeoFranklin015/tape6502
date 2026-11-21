@@ -1,5 +1,7 @@
 import { Console, replay } from './console.js';
 import { checkCycleOnChain } from './chain.js';
+import { ArcadePanel } from './arcade.js';
+import { connectWallet } from './wallet.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id);
@@ -10,6 +12,7 @@ const [chip, cart, chain] = await Promise.all([
   fetch('assets/snake.bin').then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)),
   fetch('assets/chain.json').then((r) => r.json()).catch(() => ({})),
 ]);
+chain.fork = /fork/i.test(chain.network || '');
 
 $('nand').textContent = chip.nand.toLocaleString();
 $('nandHead').textContent = chip.nand.toLocaleString();
@@ -39,7 +42,7 @@ function frame() {
   if (running) {
     const t0 = performance.now();
     while (performance.now() - t0 < 12) machine.run(500);
-    if (machine.gameOver && !ended) { ended = true; $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>Press Space or tap Start to play again</div>`; $('overlay').classList.remove('hidden'); log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
+    if (machine.gameOver && !ended) { ended = true; if (arcade?.entry) { running = false; arcade.gameOver(machine); } $('overlay').innerHTML = `<div>Game over, score <b>${machine.score}</b><br>${arcade?.entry ? "Submit your score on the right" : "Press Space or tap Start to play again"}</div>`; $('overlay').classList.remove('hidden'); log(`Game over at cycle ${machine.cycle.toLocaleString()}, score ${machine.score}. Seed 0x${machine.seed.toString(16)}, ${machine.events.length} inputs.`); }
     if (!machine.gameOver && ended) { ended = false; $('overlay').classList.add('hidden'); }
   }
   const now = performance.now();
@@ -49,7 +52,7 @@ function frame() {
 }
 
 function press(k) {
-  if (k === ' ' && !running && machine.cycle === 0) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
+  if (k === ' ' && !running && (machine.cycle === 0 || (ended && !arcade?.entry))) { running = true; $('overlay').classList.add('hidden'); log('Console powered on. Booting the 6502 from reset.'); }
   machine.setKey(k.charCodeAt(0));
 }
 const KEYS = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', w: 'w', a: 'a', s: 's', d: 'd', ' ': ' ' };
@@ -79,6 +82,17 @@ $('chain').addEventListener('click', async () => {
   } catch (e) { log(`On-chain check failed: ${e.message}`, 'bad'); }
   running = wasRunning;
 });
+
+let arcade = null;
+if (chain.arcade) {
+  const abi = await fetch('assets/arcade.abi.json').then((r) => r.json());
+  $('tour').hidden = false;
+  const el = Object.fromEntries(['enter', 'submit', 'cheat', 'wallet', 'board', 'tname', 'prize', 'ends'].map((k) => [k, $(k)]));
+  arcade = new ArcadePanel({ chain, abi, chip, cart, el, log, connect: connectWallet, onSeed: (seed) => {
+    machine.reset(seed); running = false; ended = false;
+    $('overlay').innerHTML = '<div>Tournament run ready<br>Press Space or tap Start</div>'; $('overlay').classList.remove('hidden');
+  } });
+}
 
 draw();
 requestAnimationFrame(frame);

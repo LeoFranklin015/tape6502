@@ -17,6 +17,7 @@ games/build/%.bin: games/%.s games/console.inc games/console.cfg
 
 web-assets: netlist/cpu.tape.json games/build/snake.bin
 	mkdir -p web/assets && cp netlist/cpu.tape.json games/build/snake.bin web/assets/
+	cd contracts && forge build >/dev/null && node -e "const a=require('./out/Tape6502Arcade.sol/Tape6502Arcade.json');require('fs').writeFileSync('../web/assets/arcade.abi.json',JSON.stringify(a.abi))"
 
 build/klaus: test/klaus.c build/tape_step.h
 	gcc -O1 -Ibuild -o $@ test/klaus.c
