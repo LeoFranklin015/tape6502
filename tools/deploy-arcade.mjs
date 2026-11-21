@@ -19,8 +19,8 @@ else {
   console.log('deployed arcade', chain.arcade);
 }
 const now = (await provider.getBlock('latest')).timestamp;
-const cart = fs.readFileSync(`games/build/${env.CART || 'stack'}.bin`);
-const rc = await (await arcade.createTournament(env.NAME || 'Gate Stack Cup #1', cart, now - 5, now + Math.round(+(env.DAYS || 7) * 86400),
+const cart = fs.readFileSync(`games/build/${env.CART || 'fight'}.bin`);
+const rc = await (await arcade.createTournament(env.NAME || 'NAND Fighter Cup #1', cart, now - 5, now + Math.round(+(env.DAYS || 7) * 86400),
   +(env.WINDOW || 600), +(env.TURN || 300), ethers.parseEther(env.BOND || '0.0002'), { value: ethers.parseEther(env.PRIZE || '0.01') })).wait();
 chain.tournamentId = Number(arcade.interface.parseLog(rc.logs.find((l) => l.address.toLowerCase() === chain.arcade.toLowerCase())).args.tid);
 chain.arcadeBlock = chain.arcadeBlock || rc.blockNumber;

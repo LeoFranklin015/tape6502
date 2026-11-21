@@ -2,7 +2,7 @@
 YOSYS ?= yowasp-yosys
 FORGE ?= $(shell command -v forge || echo $(HOME)/.foundry/bin/forge)
 
-CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin
+CARTS = games/build/snake.bin games/build/rain.bin games/build/stack.bin games/build/fight.bin
 
 all: netlist/cpu.tape.json $(CARTS) web-assets
 

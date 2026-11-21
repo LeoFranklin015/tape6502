@@ -10,11 +10,12 @@ const log = (msg, cls = '') => { const el = $('log'); el.innerHTML += `<span cla
 
 const CARTS = {
   snake: { title: 'NAND Snake', hint: 'Arrow keys or WASD to steer. Space to start or restart.' },
+  fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.' },
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
 };
 const loadCart = async (name) => (CARTS[name].bytes ||= new Uint8Array(await (await fetch(`assets/${name}.bin`)).arrayBuffer()));
-let cartName = CARTS[new URLSearchParams(location.search).get('cart')] ? new URLSearchParams(location.search).get('cart') : 'snake';
+let cartName = CARTS[new URLSearchParams(location.search).get('cart')] ? new URLSearchParams(location.search).get('cart') : 'fight';
 const [chip, cart0, chain] = await Promise.all([
   fetch('assets/cpu.tape.json').then((r) => r.json()),
   loadCart(cartName),

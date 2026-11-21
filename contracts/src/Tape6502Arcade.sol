@@ -19,9 +19,9 @@ contract Tape6502Arcade {
     uint64 internal constant RESET_CYCLES = 4;
     uint8 internal constant FRAME_SHIFT = 12;
     uint64 public constant MAX_CYCLES = 1 << 32;
-    /// Claims must arrive within cycles / CLOCK_HZ + GRACE seconds of entering: no slow motion, pausing or offline search.
-    /// The console runs at a fixed 150 kHz, so honest runs need cycles / 150k seconds plus proof and transaction time.
-    uint64 public constant CLOCK_HZ = 120_000;
+    /// Claims must arrive within cycles / CLOCK_HZ + GRACE seconds of entering, which bounds slow motion, pausing and offline search.
+    /// The console plays at a fixed 150 kHz and the browser prover replays at >= 100 kHz, so an honest run needs about cycles / 60k seconds.
+    uint64 public constant CLOCK_HZ = 60_000;
     uint64 public constant GRACE = 120;
     uint8 public constant MAX_TRIES = 3;
     mapping(uint256 => mapping(address => uint8)) public tries;
