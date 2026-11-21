@@ -32,4 +32,15 @@ make test-klaus   # full 6502 functional test on the netlist (~2 min)
 npm start         # serve web/ on :8080
 ```
 
-After tape-out, put `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `web/assets/chain.json` to enable the on-chain cycle check.
+## Tape-out
+`tools/tapeout.sh` creates the processor, mints the NAND/LATCH it needs and tapes out the netlist (writes `web/assets/chain.json`).
+Measured on a local fork of X Layer mainnet: 0.1512 BEM (0.1 processor + 0.0312 transistors + 2 x 0.01 mint fee) and 0.0014 OKB (tape-out fee + 9.0M gas).
+
+```
+anvil --fork-url https://rpc.xlayer.tech --chain-id 196   # local mainnet fork
+RPC=http://localhost:8545 CHAIN_RPC=/rpc PRIVATE_KEY=... tools/tapeout.sh
+RPC_URL=http://localhost:8545 npm start                    # console with /rpc proxied to the fork
+make test-chain
+```
+
+The chain.json format is `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `web/assets/chain.json` to enable the on-chain cycle check.

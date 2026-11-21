@@ -17,6 +17,7 @@ $('latch').textContent = chip.latch.toLocaleString();
 $('bytes').textContent = `${((chip.netlist.length - 2) / 2).toLocaleString()} bytes`;
 if (chain.circuits) { $('proc').textContent = chain.circuits; $('cid').textContent = String(chain.circuitId); }
 $('chain').disabled = !chain.circuits;
+if (chain.circuits) log(`Chip taped out as circuit #${chain.circuitId} on ${chain.network || 'X Layer'}.`);
 
 const seed = () => (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
 const machine = new Console(chip, cart, seed());

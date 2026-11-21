@@ -34,4 +34,8 @@ test-klaus: build/klaus hw/6502_functional_test.bin
 test: build/run_cart games/build/snake.bin
 	node test/js-vs-native.mjs
 
-.PHONY: all web-assets test test-klaus
+# Ask the taped-out circuit (web/assets/chain.json) to compute cycles and compare bit for bit
+test-chain:
+	RPC=$${RPC:-http://localhost:8545} node test/onchain-step.mjs
+
+.PHONY: all web-assets test test-klaus test-chain
