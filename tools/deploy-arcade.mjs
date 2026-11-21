@@ -17,7 +17,8 @@ const deploy = async (a, ...args) => (await new ethers.ContractFactory(a.abi, a.
 
 // the built-in catalog, as published by the Tape6502 team: [cartridge file, store name, price in OKB, supply (0 = unlimited)]
 const CATALOG = [['fight', 'NAND Fighter', '0.002', 1000], ['stack', 'Gate Stack', '0.001', 0], ['snake', 'NAND Snake', '0', 0],
-  ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash (starter kit)', '0', 0]];
+  ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash (starter kit)', '0', 0],
+  ['breaker', 'Gate Breaker', '0', 0], ['invaders', 'Gate Invaders', '0.001', 0], ['maze', 'Gate Chase', '0.001', 0]];
 
 let arcade, store;
 if (chain.arcade && !env.REDEPLOY) arcade = new ethers.Contract(chain.arcade, art.abi, signer);

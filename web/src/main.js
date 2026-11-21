@@ -16,6 +16,9 @@ const CARTS = {
   fight: { title: 'NAND Fighter', hint: 'Left/right (A/D) move, moving back blocks. Up (W) jumps, Space punches, down (S) kicks. The computer gets sharper every round.' },
   stack: { title: 'Gate Stack', hint: 'Left/right (A/D) move, up (W) rotates, down (S) drops a row, Space hard-drops and restarts. Clear rows to score.' },
   rain: { title: 'Gate Rain', hint: 'Left/right (A/D) to dodge the falling gates. Space to start or restart.' },
+  breaker: { title: 'Gate Breaker', hint: 'Left/right (A/D) move the paddle. Break every brick; higher rows score more. Three balls. Space restarts.' },
+  invaders: { title: 'Gate Invaders', hint: 'Left/right (A/D) move, Space fires. Shoot the swarm before it lands; top rows score more. Space restarts.' },
+  maze: { title: 'Gate Chase', hint: 'Arrows/WASD steer. Eat every dot; green chips let you catch the glitches for 10 points. Space restarts.' },
   template: { title: 'Gem Dash', hint: 'Arrows/WASD move. Grab gems before the timer runs out. Space restarts. This is the dev kit starter cartridge.' },
 };
 const MAX_CART = 0xF600 - 0x100;
