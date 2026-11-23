@@ -39,12 +39,14 @@
       <div id="linked" class="linked" hidden>
         <div class="mcp-url"><input id="mcpUrl" readonly aria-label="Your MCP link" spellcheck="false"><button id="copy" class="btn btn-2 btn-s" data-i18n="copy">Copy</button></div>
         <p class="fine" id="who"></p>
-        <dl class="howto">
-          <div><dt>Claude</dt><dd data-i18n="howClaude">Settings → Connectors → Add custom connector, then paste the link.</dd></div>
-          <div><dt>ChatGPT</dt><dd data-i18n="howGpt">Settings → Apps &amp; Connectors → Advanced → turn on Developer mode, then Create and paste the link.</dd></div>
-          <div><dt>Claude Code</dt><dd><code id="cmdCC">claude mcp add --transport http tape6502 &lt;link&gt;</code></dd></div>
-          <div><dt>Cursor</dt><dd><code id="cmdCursor">"tape6502": { "url": "&lt;link&gt;" }</code> <span data-i18n="howCursor">in mcp.json</span></dd></div>
-        </dl>
+        <div class="conn" role="group" aria-label="Add to your AI app">
+          <button class="btn btn-2 btn-s" data-conn="claude" data-i18n="toClaude">Add to Claude</button>
+          <button class="btn btn-2 btn-s" data-conn="chatgpt" data-i18n="toGpt">Add to ChatGPT</button>
+          <a class="btn btn-2 btn-s" data-conn="cursor" id="toCursor" data-i18n="toCursor">Add to Cursor</a>
+          <a class="btn btn-2 btn-s" data-conn="vscode" id="toVscode" data-i18n="toVscode">Add to VS Code</a>
+          <button class="btn btn-2 btn-s" data-conn="cc" data-i18n="toCC">Copy Claude Code command</button>
+        </div>
+        <p id="connHint" class="fine" aria-live="polite" data-i18n="connHint">Cursor and VS Code open with the link filled in. For Claude and ChatGPT, the button copies the link and opens the page to paste it.</p>
         <h3 class="h4" data-i18n="waiting">Waiting for your signature</h3>
         <ul id="drafts" class="drafts"></ul>
       </div>

@@ -28,7 +28,8 @@ export const ZH = {
   playArc: '在街机中游玩', stLoading: '正在载入芯片…', stReady: '芯片已就绪', tapPlay: '点击游玩', moreGames: '全部 13 款游戏',
   editor: '源代码', preview: '预览', bytesL: '字节', g_template: '入门套件',
   openFile: '打开 .s 文件', starter: '入门模板', agentH: '用 AI 编程助手开发', agentLine: '连接钱包即可获得你的 MCP 链接。AI 助手在真实芯片上编写和测试，上架内容由你签名。', dlSkill: '下载 SKILL.md',
-  linkBtn: '连接钱包', copy: '复制', howClaude: '设置 → Connectors → Add custom connector，然后粘贴链接。', howGpt: '设置 → Apps & Connectors → Advanced → 打开 Developer mode，然后 Create 并粘贴链接。', howCursor: '写入 mcp.json', waiting: '等待你签名',
+  linkBtn: '连接钱包', copy: '复制', waiting: '等待你签名',
+  toClaude: '添加到 Claude', toGpt: '添加到 ChatGPT', toCursor: '添加到 Cursor', toVscode: '添加到 VS Code', toCC: '复制 Claude Code 命令', connHint: 'Cursor 和 VS Code 会自动填入链接。Claude 和 ChatGPT 会复制链接并打开设置页，粘贴即可。',
 };
 
 let lang = 'en';

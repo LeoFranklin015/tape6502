@@ -60,8 +60,8 @@ function showLink() {
   if (!link) return;
   $('mcpUrl').value = link.url;
   $('who').textContent = t(`Linked to ${link.address.slice(0, 6)}…${link.address.slice(-4)}. Keep this link private: anyone with it can send cartridges to your Studio.`, `已关联 ${link.address.slice(0, 6)}…${link.address.slice(-4)}。请勿公开此链接：持有者可以向你的 Studio 发送卡带。`);
-  $('cmdCC').textContent = `claude mcp add --transport http tape6502 ${link.url}`;
-  $('cmdCursor').textContent = `"tape6502": { "url": "${link.url}" }`;
+  $('toCursor').href = `cursor://anysphere.cursor-deeplink/mcp/install?name=tape6502&config=${btoa(JSON.stringify({ url: link.url }))}`;
+  $('toVscode').href = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'tape6502', type: 'http', url: link.url }))}`;
   clearInterval(poll); poll = setInterval(() => { if (!document.hidden) loadDrafts(); }, 4000); loadDrafts();
 }
 async function loadDrafts() {
@@ -115,6 +115,21 @@ $('link').addEventListener('click', async () => {
     if (!r.ok) throw new Error(j.error);
     link = j; localStorage.setItem('tape6502.mcp', JSON.stringify(j)); drafts = []; showLink();
   } catch (err) { errEl.textContent = err.shortMessage || err.message || String(err); errEl.hidden = false; }
+});
+const CONN = {
+  claude: ['https://claude.ai/customize/connectors', () => t('Link copied. In Claude, press + Add, then Add custom connector, name it Tape6502 and paste the link. Free plans allow one custom connector.', '链接已复制。在 Claude 中点击 + Add → Add custom connector，命名为 Tape6502 并粘贴链接。免费版只能添加一个自定义连接器。')],
+  chatgpt: ['https://chatgpt.com/plugins', () => t('Link copied. In ChatGPT, press +, then Add custom MCP server, name it Tape6502, paste the link and set authentication to none.', '链接已复制。在 ChatGPT 中点击 + → Add custom MCP server，命名为 Tape6502，粘贴链接，认证选择无。')],
+};
+document.querySelector('.conn').addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-conn]'); if (!el || !link) return;
+  const k = el.dataset.conn, hint = $('connHint');
+  if (k === 'cursor' || k === 'vscode') { hint.textContent = t(`Opening ${k === 'cursor' ? 'Cursor' : 'VS Code'}. If nothing happens, install it first.`, `正在打开 ${k === 'cursor' ? 'Cursor' : 'VS Code'}。如果没有反应，请先安装。`); return; }
+  e.preventDefault();
+  const text = k === 'cc' ? `claude mcp add --transport http tape6502 ${link.url}` : link.url;
+  await navigator.clipboard.writeText(text).catch(() => {});
+  if (k === 'cc') { hint.textContent = t('Command copied. Paste it in your terminal.', '命令已复制，请粘贴到终端。'); return; }
+  window.open(CONN[k][0], '_blank', 'noopener');
+  hint.textContent = CONN[k][1]();
 });
 $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText(link.url).catch(() => $('mcpUrl').select()); $('copy').textContent = t('Copied', '已复制'); setTimeout(() => { $('copy').textContent = t('Copy', '复制'); }, 1500); });
 showLink();
