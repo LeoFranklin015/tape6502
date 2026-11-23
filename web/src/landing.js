@@ -51,31 +51,31 @@ fetch('assets/games/template.s').then((r) => r.text()).then((s) => {
 // The contract halves [lo, hi) each round; every midpoint state matched, so the range closes on the last cycle.
 const N = 630785, GAS = 7241431, steps = [[0, N]];
 while (steps.at(-1)[1] - steps.at(-1)[0] > 1) { const [lo, hi] = steps.at(-1); steps.push([(lo + hi) >> 1, hi]); }
-const R = steps.length - 1;
-let at = 0, timer = 0;
-const rounds = $('rounds');
-rounds.innerHTML = steps.slice(1).map((_, i) => `<li><button data-r="${i + 1}" aria-label="Round ${i + 1}">${i + 1}</button></li>`).join('');
-function show() {
-  const [lo, hi] = steps[at];
-  const w = Math.max((hi - lo) / N, 0.006);
-  $('win').style.left = `${Math.min(lo / N, 1 - w) * 100}%`; $('win').style.width = `${w * 100}%`;
-  $('lo').textContent = n(lo); $('hi').textContent = n(hi);
+const R = steps.length - 1, bis = $('bis');
+bis.innerHTML = steps.map(([lo, hi], i) => {
+  const w = (Math.log2(hi - lo + 1) / Math.log2(N + 1)) * 100;
+  return `<li style="--w:${w}%"><span class="r">${i ? `R${i}` : ''}</span><span class="row"><i></i><b>${n(hi - lo)}</b></span></li>`;
+}).join('') + '<li class="end"><span class="r"></span><span class="row"><i></i><b></b></span></li>';
+const rows = [...bis.children];
+let at = -1, timer = 0;
+function state() {
   const st = $('state');
-  if (at === 0) st.innerHTML = t(`<b>Claim.</b> Bob posts 52 with a 0.001 OKB bond. Carol replays the run, gets 2, and challenges. ${n(N)} cycles are in dispute.`, `<b>声明。</b>Bob 提交 52 分并附 0.001 OKB 保证金。Carol 重放得到 2 分并发起质疑。争议范围 ${n(N)} 个周期。`);
-  else if (at < R) st.innerHTML = t(`<b>Round ${at} of ${R}.</b> Bob posts the state at cycle ${n(lo)}; Carol agrees, so the dispute moves to the later half. ${n(hi - lo)} cycles left.`, `<b>第 ${at} / ${R} 轮。</b>Bob 提交第 ${n(lo)} 周期的状态；Carol 同意，争议移到后半段。剩余 ${n(hi - lo)} 个周期。`);
-  else st.innerHTML = t(`<b>Round ${R}: one cycle left.</b> X Layer executes cycle ${n(lo)} on the TapeOut circuit (${n(GAS)} gas). Bob's state is wrong: the claim is rejected and he loses his bond.`, `<b>第 ${R} 轮：只剩一个周期。</b>X Layer 用 TapeOut 电路执行第 ${n(lo)} 周期（${n(GAS)} gas）。Bob 的状态是错的：声明被驳回，他失去保证金。`);
-  for (const b of rounds.querySelectorAll('button')) { const r = +b.dataset.r; b.classList.toggle('done', r <= at); r === at ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }
-  $('bPrev').disabled = at === 0; $('bNext').disabled = at === R;
+  if (at <= 0) st.textContent = t(`Bob claims 52. Carol replays the run, gets 2, and disputes ${n(N)} cycles.`, `Bob 声明 52 分。Carol 重放得到 2 分，对 ${n(N)} 个周期提出争议。`);
+  else if (at < R) st.textContent = t(`Round ${at} of ${R}: the first half matches, so ${n(steps[at][1] - steps[at][0])} cycles stay in dispute.`, `第 ${at} / ${R} 轮：前半段一致，仍有 ${n(steps[at][1] - steps[at][0])} 个周期存在争议。`);
+  else st.textContent = t(`X Layer runs cycle ${n(steps[R][0])} on the TapeOut circuit (${n(GAS)} gas). Bob's claim is rejected and he loses his bond.`, `X Layer 在 TapeOut 电路上执行第 ${n(steps[R][0])} 周期（${n(GAS)} gas）。Bob 的声明被驳回，失去保证金。`);
+  rows.at(-1).querySelector('b').textContent = t(`cycle ${n(steps[R][0])} · rejected`, `第 ${n(steps[R][0])} 周期 · 驳回`);
 }
-const go = (i) => { at = Math.max(0, Math.min(R, i)); show(); };
-const stop = () => { clearInterval(timer); timer = 0; };
-const autoplay = () => { stop(); go(0); timer = setInterval(() => (at < R ? go(at + 1) : stop()), 700); };
-$('bPrev').addEventListener('click', () => { stop(); go(at - 1); });
-$('bNext').addEventListener('click', () => { stop(); go(at + 1); });
-$('bReplay').addEventListener('click', autoplay);
-rounds.addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { stop(); go(+b.dataset.r); } });
-if (!still) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); autoplay(); } }, { threshold: 0.5 }).observe($('win'));
+function show() {
+  rows.forEach((r, i) => { r.classList.toggle('on', i <= at); r.classList.toggle('now', i === at); });
+  rows.at(-1).classList.toggle('on', at >= R);
+  state();
+}
+const tick = () => { at = at >= R + 6 ? -1 : at + 1; show(); };
+const play = () => { if (!timer) timer = setInterval(tick, 380); };
+const pause = () => { clearInterval(timer); timer = 0; };
+if (still) { at = R; show(); }
+else { show(); new IntersectionObserver(([e]) => (e.isIntersecting ? play() : pause()), { threshold: 0.3 }).observe(bis); }
 
-onLang(() => { show(); flipLabel(); });
+onLang(() => { state(); flipLabel(); });
 document.querySelector('.lang').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
 setLang(getLang());

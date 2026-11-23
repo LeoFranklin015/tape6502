@@ -20,7 +20,7 @@ h2{font:700 var(--t5)/1.1 var(--sans);letter-spacing:-.02em}
 h3{font:600 var(--t4)/1.25 var(--sans);letter-spacing:-.01em}
 .lead{font-size:var(--t3);color:var(--text2);max-width:40rem;margin-top:var(--s2)}
 p,li,figcaption{text-wrap:pretty}
-.num,dd,.ends,.rounds,.listing{font-variant-numeric:tabular-nums}
+.num,dd,.bis,.listing{font-variant-numeric:tabular-nums}
 
 /* buttons: one accent fill for the primary action, outline for the rest */
 .ctas{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -97,17 +97,24 @@ main>section:not(.hero)>.wrap{padding-top:var(--s8);padding-bottom:var(--s8)}
 .run-facts dd span{font:400 var(--t2)/1 var(--sans);letter-spacing:0;color:var(--text2)}
 .run-facts dt{font-size:var(--t1);color:var(--text2);margin-top:var(--s1)}
 .run-facts div{display:flex;flex-direction:column-reverse}
-.track{position:relative;height:48px;background:var(--raise);border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.track i{position:absolute;top:0;bottom:0;left:0;width:100%;min-width:2px;background:var(--accent);transition:left .4s cubic-bezier(.16,1,.3,1),width .4s cubic-bezier(.16,1,.3,1)}
-.ends{display:flex;justify-content:space-between;margin-top:var(--s1);font:400 var(--t1)/1.4 var(--mono);color:var(--text2)}
+.bis{list-style:none;display:grid;gap:3px;margin-top:var(--s4)}
+.bis li{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:var(--s2);height:14px;opacity:.18;transition:opacity .25s}
+.bis li.on{opacity:1}
+.bis .r{font:400 .75rem/1 var(--mono);color:var(--text2);text-align:right}
+.bis .row{position:relative;height:100%;background:var(--raise);border-radius:2px}
+.bis .row i{position:absolute;top:0;bottom:0;right:0;width:var(--w);min-width:3px;background:var(--line2);border-radius:2px}
+.bis li.on .row i{background:var(--text2)}
+.bis li.now .row i{background:var(--accent)}
+.bis .row b{position:absolute;top:50%;right:calc(var(--w) + 10px);transform:translateY(-50%);font:400 .75rem/1 var(--mono);color:var(--text2);white-space:nowrap;opacity:0;transition:opacity .25s}
+.bis li.now .row b,.bis li.end.on .row b{opacity:1;color:var(--text)}
+.bis li.end{height:22px;margin-top:var(--s1)}
+.bis li.end .row{background:none}
+.bis li.end .row i{width:10px;min-width:10px;background:#e5534b}
+.bis li.end.on .row i{background:#e5534b;animation:blink 1s steps(1) 3}
+.bis li.end .row b{right:22px}
+@keyframes blink{50%{opacity:.2}}
 .run-state{margin-top:var(--s3);font-size:var(--t3);min-height:3.2em;max-width:40rem}
 .run-state b{font-weight:600}
-.run-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin-top:var(--s2)}
-.rounds{list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin-left:var(--s2)}
-.rounds button{width:32px;height:32px;border:1px solid var(--line);border-radius:4px;font:400 .75rem/1 var(--mono);color:var(--text2)}
-.rounds button:hover{border-color:var(--text2)}
-.rounds button.done{background:var(--raise);color:var(--text)}
-.rounds button[aria-current="step"]{border-color:var(--accent);color:var(--text)}
 .honest{margin-top:var(--s3);font-size:var(--t3);max-width:40rem}
 
 /* build */
@@ -154,7 +161,6 @@ main>section:not(.hero)>.wrap{padding-top:var(--s8);padding-bottom:var(--s8)}
   .diagram{grid-template-columns:1fr}
   .blocks{grid-template-columns:1fr}
   .blk{min-height:0}
-  .rounds{margin-left:0}
   .carts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .foot nav{margin-left:0}
 }

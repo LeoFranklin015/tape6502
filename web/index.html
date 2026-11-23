@@ -34,8 +34,8 @@
 <section class="hero"><div class="wrap hero-in">
   <div class="hero-copy">
     <h1>Tape6502 Pocket</h1>
-    <p class="lead" data-i18n="heroLine">A handheld console whose CPU is 2,978 NAND gates. Tournament scores are settled on X&nbsp;Layer by the same circuit.</p>
-    <div class="ctas"><button class="btn btn-1" id="playHere" data-i18n="play">Play it now</button><a class="btn btn-2" href="#tournaments" data-i18n="watch">Watch a cheater get caught</a></div>
+    <p class="lead" data-i18n="heroLine">A handheld whose CPU is 2,978 NAND gates. X&nbsp;Layer settles every score.</p>
+    <div class="ctas"><button class="btn btn-1" id="playHere" data-i18n="play">Play it now</button><a class="btn btn-2" href="#tournaments" data-i18n="watch">Watch a dispute</a></div>
   </div>
   <div class="stage"><div class="pk is-landing" id="pocket"><div class="pk-shadow"></div><div class="pk-body"><i class="pk-layer" style="--i:0"></i><i class="pk-layer" style="--i:1"></i><i class="pk-layer" style="--i:2"></i><i class="pk-layer" style="--i:3"></i><i class="pk-layer" style="--i:4"></i><i class="pk-layer" style="--i:5"></i><i class="pk-layer" style="--i:6"></i><i class="pk-layer" style="--i:7"></i><i class="pk-layer" style="--i:8"></i><i class="pk-layer" style="--i:9"></i><i class="pk-layer" style="--i:10"></i><i class="pk-layer" style="--i:11"></i><i class="pk-layer" style="--i:12"></i><div class="pk-face pk-front"><div class="pk-bezel"><div class="pk-bar"><span class="pk-led" aria-hidden="true"></span><span class="pk-title" data-title>NAND Fighter</span><span class="pk-mode" data-mode>Demo</span></div><button class="pk-screen" data-screen aria-label="Play on the handheld"><canvas width="256" height="256"></canvas><span class="pk-hint" data-hint>Press Start to play</span></button><div class="pk-brand">TAPE6502 <b>POCKET</b></div></div><div class="pk-controls"><div class="pk-dpad" role="group" aria-label="Direction pad"><button data-k="w" class="u" aria-label="Up"></button><button data-k="a" class="l" aria-label="Left"></button><button data-k="d" class="r" aria-label="Right"></button><button data-k="s" class="d" aria-label="Down"></button><i></i></div><div class="pk-ab"><button data-k=" " class="a" aria-label="A, punch or drop">A</button><button data-k="s" class="b" aria-label="B, kick">B</button></div><div class="pk-ss"><button data-act="select">Select</button><button data-act="start">Start</button></div><div class="pk-grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="pk-face pk-back"><div class="pk-window"><canvas data-die></canvas></div><div class="pk-label">2,978 NAND · 143 LATCH<br>TAPED OUT ON X LAYER</div></div></div></div><button id="flip" class="btn btn-2 btn-s flip" data-i18n="flip">Turn it over to see the gates switch</button></div>
   <div class="meter" aria-live="off">
@@ -50,7 +50,7 @@
 
 <section id="games"><div class="wrap">
   <h2 data-i18n="navGames">Games</h2>
-  <p class="lead" data-i18n="gamesLine">13 cartridges, written from scratch in 6502 assembly. Five play two players on one Pocket. Pick one to put it in the Pocket.</p>
+  <p class="lead" data-i18n="gamesLine">13 original cartridges. Five are two-player.</p>
   <ul class="carts">
     <li><button data-cart="fight"><img src="assets/thumbs/fight.png" alt="" width="128" height="128" loading="lazy"><b>NAND Fighter</b><span><span data-i18n="g_fight">Fighting</span><em data-i18n="twoP">1–2 players</em></span></button></li>
     <li><button data-cart="volley"><img src="assets/thumbs/volley.png" alt="" width="128" height="128" loading="lazy"><b>Gate Volley</b><span><span data-i18n="g_volley">Paddle duel</span><em data-i18n="twoP">1–2 players</em></span></button></li>
@@ -70,7 +70,7 @@
 
 <section id="cpu"><div class="wrap">
   <h2 data-i18n="navCpu">The CPU</h2>
-  <p class="lead" data-i18n="cpuLine">The 6502 from the NES and Apple II, rebuilt from TapeOut NAND gates and latches.</p>
+  <p class="lead" data-i18n="cpuLine">The NES-era 6502, rebuilt from TapeOut NAND gates.</p>
   <div class="cpu">
     <figure class="diagram" aria-label="Block diagram of the Tape6502 CPU">
       <div class="mod mod-core">
@@ -87,7 +87,7 @@
       </div>
       <div class="bus"><span data-i18n="abus">address bus, 16-bit</span><span data-i18n="dbus">data bus, 8-bit</span></div>
       <div class="memory" data-i18n="mem">Memory and cartridge, 64 KB</div>
-      <figcaption data-i18n="modNote">Registers, decoder and control share one Verilog module, so they are counted together. Module counts come from a hierarchical synthesis (340 + 2,650 = 2,990); the flattened netlist used on chain has 2,978.</figcaption>
+      <figcaption data-i18n="modNote">From hierarchical synthesis (2,990). The flat netlist on chain has 2,978.</figcaption>
     </figure>
     <dl class="facts">
       <div><dt data-i18n="fNand">NAND gates</dt><dd>2,978</dd></div>
@@ -101,30 +101,23 @@
 
 <section id="tournaments"><div class="wrap">
   <h2 data-i18n="navTour">Tournaments</h2>
-  <p class="lead" data-i18n="tourLine">A score is claimed with a bond. If anyone disputes it, the run is halved down to one cycle, and X Layer executes that cycle on the TapeOut circuit.</p>
+  <p class="lead" data-i18n="tourLine">A disputed run is halved until one cycle is left. X&nbsp;Layer runs that cycle on the circuit.</p>
   <div class="run">
-    <p class="run-h" data-i18n="recTitle">Recorded run · local X Layer mainnet fork</p>
+    <p class="run-h" data-i18n="recTitle">Recorded run · local X Layer mainnet fork · bars in log scale</p>
     <dl class="run-facts">
       <div><dt data-i18n="claimed">Claimed score</dt><dd>52</dd></div>
       <div><dt data-i18n="real">Score in the chip's replay</dt><dd>2</dd></div>
       <div><dt data-i18n="length">Run length</dt><dd>630,785 <span data-i18n="cycles">cycles</span></dd></div>
     </dl>
-    <div class="track" aria-hidden="true"><i id="win"></i></div>
-    <div class="ends"><span id="lo">0</span><span id="hi">630,785</span></div>
+    <ol class="bis" id="bis" aria-hidden="true"></ol>
     <p class="run-state" id="state" aria-live="polite"></p>
-    <div class="run-ctl">
-      <button class="btn btn-2 btn-s" id="bPrev" data-i18n="prev">Previous</button>
-      <button class="btn btn-1 btn-s" id="bNext" data-i18n="next">Next round</button>
-      <button class="btn btn-2 btn-s" id="bReplay" data-i18n="replay">Replay</button>
-      <ol class="rounds" id="rounds" aria-label="Bisection rounds"></ol>
-    </div>
   </div>
   <p class="honest" data-i18n="honest">It proves the game was played by its rules. It cannot prove a human was holding the controls.</p>
 </div></section>
 
 <section id="build"><div class="wrap">
   <h2 data-i18n="navBuild">Make a cartridge</h2>
-  <p class="lead" data-i18n="buildLine">Write 6502 assembly in the browser, test it on the same gate-level chip, and sell it in the on-chain store.</p>
+  <p class="lead" data-i18n="buildLine">Write 6502 in the browser, run it on the chip, sell it on chain.</p>
   <div class="build">
     <div class="listing"><p class="listing-bar"><span>template.s</span><span>Gem Dash</span></p><pre id="src" aria-label="Start of the Gem Dash source code"></pre></div>
     <div class="build-side">
@@ -134,7 +127,6 @@
       </div>
       <dl class="facts">
         <div><dt data-i18n="size">Cartridge size limit</dt><dd data-i18n="sizeV">61 KB</dd></div>
-        <div><dt data-i18n="price">Price and supply</dt><dd data-i18n="priceV">Set by you</dd></div>
       </dl>
       <div class="ctas"><a class="btn btn-1" href="studio.html" data-i18n="studio">Open the Studio</a><a class="btn btn-2" href="play.html#store" data-i18n="store">Browse the store</a></div>
     </div>
@@ -143,10 +135,9 @@
 
 <section id="status"><div class="wrap">
   <h2 data-i18n="status">Status</h2>
-  <p class="lead" data-i18n="statusLine">Everything under Working today runs on a local X Layer mainnet fork.</p>
   <div class="status">
-    <div><h3 data-i18n="today">Working today</h3><ul><li data-i18n="s1">13 original cartridges on a gate-level 6502</li><li data-i18n="s2">Tournaments, bonded claims and one-cycle disputes against the real TapeOut circuit</li><li data-i18n="s3">Cartridge store with the 85/15 split, and store-backed tournaments</li><li data-i18n="s4">Studio, local cartridge loading and the embed player for X posts</li></ul></div>
-    <div><h3 data-i18n="nextH">Next</h3><ul><li data-i18n="n1">Tape-out and contracts on X Layer mainnet</li><li data-i18n="n2">A verified high-score season across every cartridge</li><li data-i18n="n3">Hosting on DeWEB</li></ul></div>
+    <div><h3 data-i18n="today">Working today, on a local mainnet fork</h3><ul><li data-i18n="s1">13 original cartridges on a gate-level 6502</li><li data-i18n="s2">Bonded claims and one-cycle disputes on the TapeOut circuit</li><li data-i18n="s3">Cartridge store with the 85/15 split</li><li data-i18n="s4">Studio and the embed player for X posts</li></ul></div>
+    <div><h3 data-i18n="nextH">Next</h3><ul><li data-i18n="n1">Tape-out and contracts on X Layer mainnet</li><li data-i18n="n2">A verified high-score season</li><li data-i18n="n3">Hosting on DeWEB</li></ul></div>
   </div>
 </div></section>
 </main>
