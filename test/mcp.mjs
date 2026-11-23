@@ -1,48 +1,63 @@
-// The downloadable MCP server: speaks MCP over stdio, runs cartridges on the gate-level chip, and its publish()
-// calldata matches ethers' ABI encoding.
+// The hosted MCP server: a wallet signature creates a personal link, the MCP tools run cartridges on the
+// gate-level chip, and publish_cartridge only queues a draft that the wallet owner must sign in the Studio.
 import { spawn } from 'child_process';
 import fs from 'fs';
 import { ethers } from 'ethers';
+import { assemble } from '../web/src/asm.js';
 
-const srv = spawn('node', ['web/assets/devkit/tape6502-mcp.mjs'], { stdio: ['pipe', 'pipe', 'inherit'] });
-let buf = '', id = 0;
-const waiting = new Map();
-srv.stdout.on('data', (d) => { buf += d; for (let i; (i = buf.indexOf('\n')) >= 0;) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiting.get(m.id)?.(m); } });
-const call = (method, params) => new Promise((res) => { const n = ++id; waiting.set(n, res); srv.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
-const tool = async (name, args) => (await call('tools/call', { name, arguments: args })).result;
-let fail = 0;
+const PORT = 8097, base = `http://localhost:${PORT}`, STATE = '/tmp/tape6502-mcp-test.json';
+fs.rmSync(STATE, { force: true });
+const srv = spawn('node', ['web/server.mjs'], { env: { ...process.env, PORT, MCP_STATE: STATE, RPC_URL: 'http://127.0.0.1:9' }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((r) => srv.stdout.once('data', r));
+let fail = 0, id = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) fail++; };
+const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify(body) });
 
+const w = ethers.Wallet.createRandom(), time = Date.now();
+const msg = `Tape6502 Studio: create my MCP link\nWallet: ${w.address}\nTime: ${time}`;
+check((await post('/mcp/link', { address: w.address, time, signature: await ethers.Wallet.createRandom().signMessage(msg) })).status === 403, 'link refuses a signature from another wallet');
+const link = await (await post('/mcp/link', { address: w.address, time, signature: await w.signMessage(msg) })).json();
+check(link.url === `${base}/mcp/u/${link.key}` && link.address === w.address, 'wallet signature creates a personal MCP link');
+const again = await (await post('/mcp/link', { address: w.address, time, signature: await w.signMessage(msg) })).json();
+check(again.key === link.key, 'the same wallet gets the same link');
+const path = new URL(link.url).pathname;
+const call = async (method, params) => (await (await post(path, { jsonrpc: '2.0', id: ++id, method, params })).json());
+const tool = async (name, args) => (await call('tools/call', { name, arguments: args })).result;
+
+check((await post('/mcp/u/' + '0'.repeat(40), { jsonrpc: '2.0', id: 1, method: 'ping' })).status === 404, 'unknown link is 404');
+check((await fetch(link.url)).status === 405, 'GET (no SSE stream) is 405');
 const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
-check(init.result?.serverInfo?.name === 'tape6502', 'initialize');
-srv.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+check(init.result?.serverInfo?.name === 'tape6502' && init.result.protocolVersion === '2025-06-18', 'initialize');
+check((await post(path, { jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202, 'notification is 202');
 const list = (await call('tools/list', {})).result.tools.map((t) => t.name);
-check(['get_devkit', 'assemble', 'run_cartridge', 'prepare_publish'].every((n) => list.includes(n)), `tools/list: ${list.join(', ')}`);
+check(['get_devkit', 'assemble', 'run_cartridge', 'publish_cartridge'].every((n) => list.includes(n)), `tools/list: ${list.join(', ')}`);
 
 const doc = (await tool('get_devkit', { starter: true })).content[0].text;
 check(doc.includes('$F8/$F9') && doc.includes('Gem Dash'), 'get_devkit returns the guide and starter');
 const min = doc.split('## Minimal cartridge')[1].split('```asm\n')[1].split('```')[0];
-
 const bad = await tool('assemble', { source: '.include "console.inc"\n lda #\n' });
 check(bad.isError && /main\.s:2/.test(bad.content[0].text), 'assemble reports errors with line numbers');
 check(/OK: \d+ bytes/.test((await tool('assemble', { source: min })).content[0].text), 'minimal cartridge assembles');
 
 const keys = Array.from({ length: 32 }, (_, i) => ({ cycle: 20_000 + i * 6_000, key: 'right' }));
 const r = await tool('run_cartridge', { source: min, cycles: 300_000, keys });
-const txt = r.content[0].text;
-check(/score 32 · game over true/.test(txt), `minimal cartridge scores 32 and ends: ${txt.split('\n')[1]}`);
+check(/score 32 · game over true/.test(r.content[0].text), `minimal cartridge scores 32 and ends: ${r.content[0].text.split('\n')[1]}`);
 check(r.content[1]?.type === 'image' && Buffer.from(r.content[1].data, 'base64').subarray(1, 4).toString() === 'PNG', 'screenshot is a PNG');
 
-const g = await tool('run_cartridge', { file: 'games/template.s', cycles: 400_000, keys: [{ cycle: 100_000, key: 'right' }, { cycle: 120_000, key: 'up' }] });
-check(/score \d+ · game over false/.test(g.content[0].text), 'starter cartridge runs from a file');
+const p = await tool('publish_cartridge', { source: min, name: 'Dot Run', price_okb: 0.001, supply: 50 });
+check(!p.isError && /not on sale yet/.test(p.content[0].text), 'publish_cartridge queues a draft and says it is not on sale');
+const { drafts } = await (await fetch(`${base}/mcp/drafts/${link.key}`)).json();
+const want = Buffer.from(assemble(min, { include: (f) => (f === 'console.inc' ? fs.readFileSync('games/console.inc', 'utf8') : null) }).bytes).toString('hex');
+check(drafts.length === 1 && drafts[0].name === 'Dot Run' && drafts[0].price === '0.001' && drafts[0].supply === 50 && drafts[0].rom === want && !('source' in drafts[0]), 'draft holds the exact ROM, price and supply');
+const one = await (await fetch(`${base}/mcp/drafts/${link.key}/${drafts[0].id}`)).json();
+check(one.source === min, 'draft keeps the source for editing in the Studio');
+await fetch(`${base}/mcp/drafts/${link.key}/${drafts[0].id}`, { method: 'DELETE' });
+check((await (await fetch(`${base}/mcp/drafts/${link.key}`)).json()).drafts.length === 0, 'discarding removes the draft');
 
-const out = '/tmp/mcp-test.bin';
-const p = await tool('prepare_publish', { source: min, name: 'Dot Run', price_okb: 0.001, supply: 50, out });
-const data = p.content[0].text.match(/data (0x[0-9a-f]+)/)[1];
-const abi = new ethers.Interface(JSON.parse(fs.readFileSync('web/assets/store.abi.json')));
-const want = abi.encodeFunctionData('publish', ['Dot Run', fs.readFileSync(out), ethers.parseEther('0.001'), 50]);
-check(data === want, 'publish calldata matches ethers');
+check((await post('/rpc', { jsonrpc: '2.0', id: 1, method: 'anvil_setBalance', params: [w.address, '0x1'] })).status === 403, 'public /rpc refuses anvil_ methods');
+check((await post('/rpc', [{ jsonrpc: '2.0', id: 1, method: 'eth_chainId' }, { jsonrpc: '2.0', id: 2, method: 'eth_sendTransaction', params: [{}] }])).status === 403, 'public /rpc refuses eth_sendTransaction, also in a batch');
+check((await post('/rpc', { jsonrpc: '2.0', id: 1, method: 'eth_chainId' })).status !== 403, 'public /rpc passes eth_ reads');
 
-srv.kill();
+srv.kill(); fs.rmSync(STATE, { force: true });
 console.log(fail ? `${fail} FAILED` : 'mcp: all passed');
 process.exit(fail ? 1 : 0);

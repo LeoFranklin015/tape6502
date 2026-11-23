@@ -5,6 +5,8 @@ import { Console } from './console.js';
 import { assemble } from './asm.js';
 import { drawVDP, VDP, SIZE } from './vdp.js';
 import { keypad } from './input.js';
+import { connectWallet } from './wallet.js';
+import { ethers } from '../vendor/ethers.min.js';
 
 const PALETTE = ['#000000','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'];
 const $ = (id) => document.getElementById(id);
@@ -40,6 +42,82 @@ $('file').addEventListener('change', async (e) => {
   src.value = await f.text(); lines(); localStorage.setItem('tape6502.studio', src.value); status.innerHTML = '';
   if (chip) build();
 });
+// AI agent link: the wallet signs once to get a personal MCP URL; cartridges the agent publishes wait here for the
+// developer's own signature.
+const chainP = fetch('assets/chain.json').then((r) => r.json()).then((c) => Object.assign(c, { fork: /fork/i.test(c.network || '') })).catch(() => ({}));
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+let wallet = null, link = JSON.parse(localStorage.getItem('tape6502.mcp') || 'null'), drafts = [], poll = 0;
+const note = {};
+async function getWallet() {
+  const chain = await chainP;
+  if (!chain.store) throw new Error(t('This copy of the site has no chain connection, so wallets are off here.', '此站点副本未连接链，钱包不可用。'));
+  return (wallet ||= await connectWallet(chain));
+}
+function showLink() {
+  $('linked').hidden = !link;
+  $('link').textContent = link ? t('Change wallet', '更换钱包') : t('Connect wallet', '连接钱包');
+  $('link').className = `btn ${link ? 'btn-2' : 'btn-1'} btn-s`;
+  if (!link) return;
+  $('mcpUrl').value = link.url;
+  $('who').textContent = t(`Linked to ${link.address.slice(0, 6)}…${link.address.slice(-4)}. Keep this link private: anyone with it can send cartridges to your Studio.`, `已关联 ${link.address.slice(0, 6)}…${link.address.slice(-4)}。请勿公开此链接：持有者可以向你的 Studio 发送卡带。`);
+  $('cmdCC').textContent = `claude mcp add --transport http tape6502 ${link.url}`;
+  $('cmdCursor').textContent = `"tape6502": { "url": "${link.url}" }`;
+  clearInterval(poll); poll = setInterval(() => { if (!document.hidden) loadDrafts(); }, 4000); loadDrafts();
+}
+async function loadDrafts() {
+  const r = await fetch(`mcp/drafts/${link.key}`).catch(() => null);
+  if (r?.status === 404) { link = null; localStorage.removeItem('tape6502.mcp'); return showLink(); }
+  if (!r?.ok) return;
+  const next = (await r.json()).drafts;
+  if (JSON.stringify(next.map((d) => d.id)) !== JSON.stringify(drafts.map((d) => d.id)) || !drafts.length) { drafts = next; renderDrafts(); }
+}
+function renderDrafts() {
+  $('drafts').innerHTML = drafts.length ? drafts.slice().reverse().map((d) => `<li data-id="${d.id}">
+    <span class="d-name">${esc(d.name)}</span>
+    <button class="btn btn-2 btn-s" data-act="try">${t('Try', '试玩')}</button><button class="btn btn-2 btn-s" data-act="edit">${t('Edit', '编辑')}</button><button class="btn btn-1 btn-s" data-act="publish">${t('Publish', '上架')}</button><button class="btn btn-2 btn-s" data-act="discard">${t('Discard', '丢弃')}</button>
+    <span class="d-meta">${d.size.toLocaleString()} bytes · ${+d.price ? `${d.price} OKB` : t('free', '免费')} · ${d.supply ? `${d.supply.toLocaleString()} ${t('copies', '份')}` : t('unlimited', '不限量')} · sha256 ${d.sha256.slice(0, 12)}</span>
+    <span class="d-st ${note[d.id]?.[1] || ''}" aria-live="polite">${esc(note[d.id]?.[0] || '')}</span></li>`).join('')
+    : `<li class="empty">${t('Nothing yet. When your agent calls publish_cartridge, the game shows up here.', '暂无。AI 助手调用 publish_cartridge 后，游戏会出现在这里。')}</li>`;
+}
+const romOf = (d) => Uint8Array.from(d.rom.match(/../g), (h) => parseInt(h, 16));
+$('drafts').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const d = drafts.find((x) => x.id === b.closest('li').dataset.id);
+  const say = (msg, cls = '') => { note[d.id] = [msg, cls]; renderDrafts(); };
+  try {
+    if (b.dataset.act === 'try') { if (!chip) return say(t('The chip is still loading.', '芯片仍在加载。')); start(romOf(d)); status.className = 'asm-status ok'; status.textContent = t(`Running "${d.name}" from your agent.`, `正在运行 AI 助手发来的「${d.name}」。`); }
+    if (b.dataset.act === 'edit') { const full = await fetch(`mcp/drafts/${link.key}/${d.id}`).then((r) => r.json()); src.value = full.source; lines(); localStorage.setItem('tape6502.studio', src.value); src.scrollIntoView({ block: 'center' }); if (chip) build(); }
+    if (b.dataset.act === 'discard') { await fetch(`mcp/drafts/${link.key}/${d.id}`, { method: 'DELETE' }); drafts = drafts.filter((x) => x !== d); renderDrafts(); }
+    if (b.dataset.act === 'publish') {
+      const w = await getWallet();
+      if (w.address.toLowerCase() !== link.address.toLowerCase()) throw new Error(t('Switch to the wallet this link belongs to.', '请切换到此链接所属的钱包。'));
+      b.disabled = true; say(t('Confirm in your wallet…', '请在钱包中确认…'));
+      const chain = await chainP, abi = await fetch('assets/store.abi.json').then((r) => r.json());
+      const store = new ethers.Contract(chain.store, abi, w.signer);
+      const rc = await (await store.publish(d.name, romOf(d), ethers.parseEther(d.price), d.supply)).wait();
+      const ev = rc.logs.map((l) => { try { return store.interface.parseLog(l); } catch { return null; } }).find((x) => x?.name === 'Published');
+      await fetch(`mcp/drafts/${link.key}/${d.id}`, { method: 'DELETE' });
+      const id = ev ? Number(ev.args.id) : '?';
+      drafts = drafts.filter((x) => x !== d); renderDrafts();
+      status.className = 'asm-status ok';
+      status.innerHTML = t(`Published "${esc(d.name)}" as cartridge #${id}. You receive 85% of every sale. <a href="play.html">Open the store</a>`, `「${esc(d.name)}」已上架，编号 #${id}。每笔销售你获得 85%。<a href="play.html">打开商店</a>`);
+    }
+  } catch (err) { b.disabled = false; say(err.shortMessage || err.message || String(err), 'bad'); }
+});
+$('link').addEventListener('click', async () => {
+  const errEl = $('linkErr'); errEl.hidden = true;
+  try {
+    wallet = null;
+    const w = await getWallet(), time = Date.now();
+    const signature = await w.signer.signMessage(`Tape6502 Studio: create my MCP link\nWallet: ${w.address}\nTime: ${time}`);
+    const r = await fetch('mcp/link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: w.address, time, signature }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    link = j; localStorage.setItem('tape6502.mcp', JSON.stringify(j)); drafts = []; showLink();
+  } catch (err) { errEl.textContent = err.shortMessage || err.message || String(err); errEl.hidden = false; }
+});
+$('copy').addEventListener('click', async () => { await navigator.clipboard.writeText(link.url).catch(() => $('mcpUrl').select()); $('copy').textContent = t('Copied', '已复制'); setTimeout(() => { $('copy').textContent = t('Copy', '复制'); }, 1500); });
+showLink();
 const saved = localStorage.getItem('tape6502.studio');
 if (saved) { src.value = saved; lines(); } else await loadExample('template');
 [chip, inc] = await chipP;
@@ -59,9 +137,13 @@ function build() {
   bytes = r.bytes;
   status.className = 'asm-status ok';
   status.textContent = `Assembled ${bytes.length.toLocaleString()} bytes at $0900 in ${(performance.now() - t0).toFixed(0)} ms. Running on ${chip.nand.toLocaleString()} NAND gates.`;
+  start(bytes);
+  return true;
+}
+function start(b) {
+  bytes = b;
   machine = new Console(chip, bytes, crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
   running = true; lastTick = performance.now(); $('overlay').classList.add('hidden'); $('screen').focus();
-  return true;
 }
 $('run').addEventListener('click', build);
 const name = () => (src.value.match(/^;\s*([^:\n]{1,40})/m)?.[1].trim() || 'My cartridge');

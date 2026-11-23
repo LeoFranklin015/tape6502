@@ -8,14 +8,14 @@ description: Write, test and publish games ("cartridges") for the Tape6502 conso
 A cartridge is a raw 6502 binary that loads and starts at `$0900`. It runs on the same NAND/LATCH netlist that is taped out on X Layer, so the score it writes can be checked on chain, cycle by cycle.
 
 ## Tools
-- **MCP server (recommended):** `tape6502-mcp.mjs` from the Studio page. Tools: `get_devkit`, `assemble`, `run_cartridge` (runs on the real gate-level chip, returns score, game-over flag and a screenshot), `prepare_publish`.
+- **MCP server (recommended):** the developer connects their wallet in the Studio (`/studio.html`) and gets a personal MCP link (`https://<site>/mcp/u/<key>`, Streamable HTTP, no other auth). Tools: `get_devkit`, `assemble`, `run_cartridge` (runs on the real gate-level chip, returns score, game-over flag and a screenshot), `publish_cartridge`.
 - **No agent tools:** paste the source into the Studio (`/studio.html`) and press Run.
 
 ## Workflow
 1. Start from the starter cartridge (`get_devkit` with `starter: true`, or the Studio's default source).
 2. After every change, `run_cartridge` with a key script, and check the screenshot, the score and `game over`.
 3. Test a full run: the score must rise from play, `$FA` must become non-zero at the end, and Space must start a new game.
-4. `prepare_publish` writes the `.bin`. The developer uploads it in the arcade (Load .bin / .s, then "Publish the inserted cartridge") and sets the price and supply. They get 85% of every sale.
+4. `publish_cartridge` with a name, price and supply sends it to the developer's Studio. Nothing is on sale until they press Publish there and sign with their wallet. They get 85% of every sale. Without MCP, the developer pastes the source into the Studio and uses "Play in the arcade", then "Publish the inserted cartridge".
 
 ## Memory map (`console.inc`, built into the assembler)
 | Address | Name | Use |

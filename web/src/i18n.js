@@ -27,7 +27,8 @@ export const ZH = {
   stLine: '用 6502 汇编写卡带，然后在本页的门级芯片上运行。', example: '示例', run: '运行', stopB: '停止', download: '下载 .bin',
   playArc: '在街机中游玩', stLoading: '正在载入芯片…', stReady: '芯片已就绪', tapPlay: '点击游玩', moreGames: '全部 13 款游戏',
   editor: '源代码', preview: '预览', bytesL: '字节', g_template: '入门套件',
-  openFile: '打开 .s 文件', starter: '入门模板', agentH: '用 AI 编程助手开发', agentLine: '把技能文件交给你的编程助手，或连接 MCP 服务器，让它在真实芯片上运行你的卡带。', dlSkill: '下载 SKILL.md', dlMcp: '下载 MCP 服务器', agentTools: '工具：assemble、run_cartridge（分数、结束状态、截图）、prepare_publish。需要 Node 18 或更高版本，无需安装。',
+  openFile: '打开 .s 文件', starter: '入门模板', agentH: '用 AI 编程助手开发', agentLine: '连接钱包即可获得你的 MCP 链接。AI 助手在真实芯片上编写和测试，上架内容由你签名。', dlSkill: '下载 SKILL.md',
+  linkBtn: '连接钱包', copy: '复制', howClaude: '设置 → Connectors → Add custom connector，然后粘贴链接。', howGpt: '设置 → Apps & Connectors → Advanced → 打开 Developer mode，然后 Create 并粘贴链接。', howCursor: '写入 mcp.json', waiting: '等待你签名',
 };
 
 let lang = 'en';

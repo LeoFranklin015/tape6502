@@ -33,12 +33,21 @@
     <div id="status" class="asm-status" aria-live="polite"></div>
     <section class="agent" aria-labelledby="agentH">
       <h2 class="h3" id="agentH" data-i18n="agentH">Build with an AI agent</h2>
-      <p data-i18n="agentLine">Give your coding agent the skill file, or connect the MCP server so it can run your cartridge on the real chip.</p>
-      <div class="bar"><a class="btn btn-2 btn-s" href="assets/devkit/SKILL.md" download="SKILL.md" data-i18n="dlSkill">Download SKILL.md</a><a class="btn btn-2 btn-s" href="assets/devkit/tape6502-mcp.mjs" download data-i18n="dlMcp">Download MCP server</a></div>
-      <pre class="cfg" aria-label="MCP configuration">{ "mcpServers": { "tape6502": {
-  "command": "node",
-  "args": ["/path/to/tape6502-mcp.mjs"] } } }</pre>
-      <p class="fine" data-i18n="agentTools">Tools: assemble, run_cartridge (score, game over, screenshot), prepare_publish. Node 18 or later, no install.</p>
+      <p data-i18n="agentLine">Connect your wallet to get your MCP link. Your agent writes and tests on the real chip; you sign what goes on sale.</p>
+      <div class="bar"><button id="link" class="btn btn-1 btn-s" data-i18n="linkBtn">Connect wallet</button><a class="btn btn-2 btn-s" href="assets/devkit/SKILL.md" download="SKILL.md" data-i18n="dlSkill">Download SKILL.md</a></div>
+      <p id="linkErr" class="fine bad" role="alert" hidden></p>
+      <div id="linked" class="linked" hidden>
+        <div class="mcp-url"><input id="mcpUrl" readonly aria-label="Your MCP link" spellcheck="false"><button id="copy" class="btn btn-2 btn-s" data-i18n="copy">Copy</button></div>
+        <p class="fine" id="who"></p>
+        <dl class="howto">
+          <div><dt>Claude</dt><dd data-i18n="howClaude">Settings → Connectors → Add custom connector, then paste the link.</dd></div>
+          <div><dt>ChatGPT</dt><dd data-i18n="howGpt">Settings → Apps &amp; Connectors → Advanced → turn on Developer mode, then Create and paste the link.</dd></div>
+          <div><dt>Claude Code</dt><dd><code id="cmdCC">claude mcp add --transport http tape6502 &lt;link&gt;</code></dd></div>
+          <div><dt>Cursor</dt><dd><code id="cmdCursor">"tape6502": { "url": "&lt;link&gt;" }</code> <span data-i18n="howCursor">in mcp.json</span></dd></div>
+        </dl>
+        <h3 class="h4" data-i18n="waiting">Waiting for your signature</h3>
+        <ul id="drafts" class="drafts"></ul>
+      </div>
     </section>
   </section>
   <section class="player" aria-label="Preview">
