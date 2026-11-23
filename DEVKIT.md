@@ -7,6 +7,9 @@ A cartridge is a raw 6502 binary that loads and starts at `$0900`. It runs on th
 2. Edit, press **Assemble & run** (Ctrl+Enter). Errors are listed with line numbers; click one to jump to it.
 3. **Play / publish in console** opens your build in the main console, where you can publish it to the cartridge store.
 
+## With an AI coding agent
+The Studio links two downloads: `SKILL.md` (the guide below, in agent-skill format) and `tape6502-mcp.mjs`, a single-file MCP server (Node 18+, stdio) with `get_devkit`, `assemble`, `run_cartridge` (score, game over and a screenshot from the gate-level chip) and `prepare_publish` (the `.bin` plus `publish()` calldata; it never signs). Source: `tools/mcp.mjs`, bundled by `tools/build-mcp.mjs`, tested by `test/mcp.mjs`.
+
 ## Local path
 ```
 cp games/template.s games/mygame.s

@@ -27,7 +27,19 @@ async function loadExample(name) {
   src.value = await fetch(`assets/games/${name}.s`).then((r) => r.text()); lines();
   localStorage.setItem('tape6502.studio', src.value); status.innerHTML = '';
 }
-$('example').addEventListener('change', (e) => loadExample(e.target.value));
+$('starter').addEventListener('click', () => { if (src.value === localStorage.getItem('tape6502.studio') && !confirm(t('Replace your code with the starter template?', '用入门模板替换你的代码？'))) return; loadExample('template'); });
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (/\.bin$/i.test(f.name)) {
+    const b = new Uint8Array(await f.arrayBuffer());
+    localStorage.setItem('tape6502.local', JSON.stringify({ name: f.name.replace(/\.bin$/i, ''), hex: Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('') }));
+    location.href = 'play.html?cart=local'; return;
+  }
+  src.value = await f.text(); lines(); localStorage.setItem('tape6502.studio', src.value); status.innerHTML = '';
+  if (chip) build();
+});
 const saved = localStorage.getItem('tape6502.studio');
 if (saved) { src.value = saved; lines(); } else await loadExample('template');
 [chip, inc] = await chipP;

@@ -22,7 +22,8 @@
 <div class="studio-g">
   <section class="editor" aria-label="Editor">
     <div class="bar">
-      <label class="sel"><span class="sr" data-i18n="example">Example</span><select id="example"><option value="template">Gem Dash (starter)</option><option value="fight">NAND Fighter</option><option value="volley">Gate Volley</option><option value="tanks">Gate Tanks</option><option value="four">Gate Four</option><option value="reversi">Gate Reversi</option><option value="climber">Gate Climber</option><option value="breaker">Gate Breaker</option><option value="invaders">Gate Invaders</option><option value="maze">Gate Chase</option><option value="stack">Gate Stack</option><option value="snake">Snake</option><option value="rain">Gate Rain</option></select></label>
+      <button id="open" class="btn btn-2 btn-s" data-i18n="openFile">Open .s file</button><input id="file" type="file" accept=".s,.asm,.inc,.txt,.bin" hidden>
+      <button id="starter" class="btn btn-2 btn-s" data-i18n="starter">Starter template</button>
       <button id="run" class="btn btn-1 btn-s" title="Ctrl+Enter" disabled data-i18n="run">Run</button>
       <button id="download" class="btn btn-2 btn-s" data-i18n="download">Download .bin</button>
       <button id="toConsole" class="btn btn-2 btn-s" data-i18n="playArc">Play in the arcade</button>
@@ -30,6 +31,15 @@
     </div>
     <div class="code"><pre id="gutter" class="gutter" aria-hidden="true">1</pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="6502 source" placeholder="Loading the starter cartridge…"></textarea></div>
     <div id="status" class="asm-status" aria-live="polite"></div>
+    <section class="agent" aria-labelledby="agentH">
+      <h2 class="h3" id="agentH" data-i18n="agentH">Build with an AI agent</h2>
+      <p data-i18n="agentLine">Give your coding agent the skill file, or connect the MCP server so it can run your cartridge on the real chip.</p>
+      <div class="bar"><a class="btn btn-2 btn-s" href="assets/devkit/SKILL.md" download="SKILL.md" data-i18n="dlSkill">Download SKILL.md</a><a class="btn btn-2 btn-s" href="assets/devkit/tape6502-mcp.mjs" download data-i18n="dlMcp">Download MCP server</a></div>
+      <pre class="cfg" aria-label="MCP configuration">{ "mcpServers": { "tape6502": {
+  "command": "node",
+  "args": ["/path/to/tape6502-mcp.mjs"] } } }</pre>
+      <p class="fine" data-i18n="agentTools">Tools: assemble, run_cartridge (score, game over, screenshot), prepare_publish. Node 18 or later, no install.</p>
+    </section>
   </section>
   <section class="player" aria-label="Preview">
     <div class="screen-box">
