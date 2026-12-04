@@ -70,7 +70,7 @@ select,input{height:40px;padding:0 12px;font-size:var(--t1)}
 .board td{padding:8px 0;border-bottom:1px solid var(--line)}
 .board thead td{color:var(--text2)}
 .board .rej{color:var(--text2);text-decoration:line-through}
-.slist{display:flex;flex-direction:column}
+.slist{display:flex;flex-direction:column;list-style:none;margin:0;padding:0}
 .sc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s1) var(--s2);padding:12px 0;border-bottom:1px solid var(--line);font-size:var(--t1)}
 .sb{display:flex;gap:var(--s1)}
 .store details{border-top:1px solid var(--line);padding-top:var(--s2)}
@@ -112,7 +112,7 @@ select,input{height:40px;padding:0 12px;font-size:var(--t1)}
 .drafts .d-st.ok{color:var(--text)}
 .drafts .d-st.bad{color:#e5534b}
 .drafts .empty{color:var(--text2);font-size:var(--t2);border-style:dashed}
-@media (max-width:600px){.studio .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:600px){.studio .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ref summary{cursor:pointer;font-weight:600;font-size:var(--t2)}
 .ref table{width:100%;border-collapse:collapse;margin-top:var(--s2);font-size:var(--t1)}
 .ref td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--text2)}

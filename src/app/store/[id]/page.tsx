@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/PageShell';
+import { ChainTitle } from '@/components/ChainTitle';
 import { StoreDetail } from '@/components/store/StoreDetail';
 
 type Props = { params: Promise<{ id: string }> };
@@ -15,7 +16,7 @@ export default async function StoreCartPage({ params }: Props) {
   const id = parse((await params).id);
   if (id === null) notFound();
   return (
-    <PageShell title={`Cartridge #${id}`} crumbs={[{ href: '/store', k: 'navStore', en: 'Store' }]}>
+    <PageShell title={<ChainTitle kind="store" id={id} />} crumbs={[{ href: '/store', k: 'navStore', en: 'Store' }]}>
       <StoreDetail id={id} />
     </PageShell>
   );

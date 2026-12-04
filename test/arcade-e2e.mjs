@@ -15,7 +15,6 @@ const art = JSON.parse(fs.readFileSync('contracts/out/Tape6502Arcade.sol/Tape650
 const [sponsor, alice, bob, carol] = await Promise.all([0, 1, 2, 3].map((i) => provider.getSigner(i)));
 const STATUS = ['None', 'Pending', 'Disputed', 'Valid', 'Invalid'];
 const fmt = (w) => ethers.formatEther(w);
-let gasProve = 0n;
 
 const factory = new ethers.ContractFactory(art.abi, art.bytecode.object, sponsor);
 const arcade = await (await factory.deploy(chain.circuits, chain.circuitId)).waitForDeployment();
@@ -58,7 +57,6 @@ async function dispute(claimId, claimant, claimantTrace, challengerTrace) {
     } else {
       const w = challengerTrace.stepWitness(lo);
       const rc = await (await arcade.connect(carol).proveStep(claimId, w.machine, w.events, w.leaf, w.proof)).wait();
-      gasProve = rc.gasUsed;
       const ex = rc.logs.map((l) => arcade.interface.parseLog(l)).find((l) => l?.name === 'StepExecuted');
       console.log(`  ${rounds} bisection rounds -> cycle ${lo} executed on chain by the TapeOut circuit (address 0x${w.ab.toString(16)}), claimant right: ${ex.args.claimantRight}, gas ${rc.gasUsed}`);
     }

@@ -30,8 +30,8 @@ Judges open a public link from the submission form or an X post, often on a lapt
 ## Capabilities and Constraints
 
 - Built: 6502 netlist (2,978 NAND + 143 LATCH, 21.4 KB), passes Klaus Dormann functional test; browser gate-level sim at ~150 kHz; 5 original cartridges (NAND Fighter, Gate Stack, NAND Snake, Gate Rain, Gem Dash starter); browser-only display chip (256×256 sprites, score logic stays CPU-authoritative); Tape6502Arcade (tournaments, bonds, bisection disputes settled by the TapeOut circuit, entry cap 3, real-time limit, 5% prize fee); Tape6502Cartridges store (85% dev / 15% platform, owned balances, not ERC-721/1155); Cartridge Studio; embed/X player.
-- Deployment state: everything verified on a local fork of X Layer mainnet (chain 196). Real mainnet tape-out and contract deployment are pending; never present fork addresses as mainnet.
-- Routes: `/` landing, `/play.html` console, `/studio.html` Studio, `/embed.html` compact player.
+- Deployment state: live on X Layer mainnet (chain 196). Processor 0x7fb561c16e62d0135e366e2a0e38351979af1b0d, circuit ID 1; arcade 0x852dd106E3c8e8e64c55F31CB52426cf5863896a; store 0x547C38A4F6BE450E61632C566E8DBCAc30BA83E6 (13 cartridges); tournament #0 open. Disputes were exercised on a local fork; don't claim mainnet disputes until one happens.
+- Routes (Next.js on Render): `/` landing, `/games`, `/games/[id]`, `/tournaments`, `/tournaments/[id]`, `/store`, `/store/[id]`, `/studio`, `/embed/[id]`; old `.html` links redirect.
 - Games are original; no Nintendo/Capcom or other third-party IP.
 
 ## Brand Commitments
@@ -41,7 +41,7 @@ Name "Tape6502". Game names NAND Fighter, Gate Stack, NAND Snake, Gate Rain, Gem
 ## Evidence on Hand
 
 - Live gate-level simulation running in the page (real cycle and NAND-evaluation counts).
-- NAND Fighter display-chip renders (`web/src/vdp.js`), thumbnails in `web/assets/thumbs/`.
+- NAND Fighter display-chip renders (`src/lib/engine/vdp.ts`), thumbnails in `public/assets/thumbs/`.
 - Fork dispute test results: cheater claims 52 (real 2) → 19 bisection rounds → TapeOut executes 1 cycle (~7.2M gas) → rejected; honest claim survives 21 rounds and is paid.
 - Absent, never fabricate: users, sponsors, partners, revenue, mainnet addresses, press, testimonials.
 
