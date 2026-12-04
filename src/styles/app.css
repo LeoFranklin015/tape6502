@@ -62,7 +62,7 @@
 .label{font-size:var(--t1);color:var(--text2)}
 .value{font-size:var(--t3);font-weight:600}
 .tour button,.store button,.form button{height:40px;padding:0 var(--s2);border:1px solid var(--line2);border-radius:6px;font-size:var(--t1);font-weight:600}
-.tour #enter,.tour #submit,.form button{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tour .primary,.form button{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .tour button:disabled,.store button:disabled{opacity:.4;cursor:default}
 select,input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:6px}
 select,input{height:40px;padding:0 12px;font-size:var(--t1)}

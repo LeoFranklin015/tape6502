@@ -167,9 +167,9 @@ export function drawVDP(g: G, mem: Uint8Array, score = 0, over = false): void {
     const w = 100, x = k ? 146 : 10, y = 10, f = state.hp[k] / HPMAX, t = state.trail[k] / HPMAX;
     g.fillStyle = '#0b0614'; g.fillRect(x - 2, y - 2, w + 4, 16);
     g.fillStyle = '#3a1020'; g.fillRect(x, y, w, 12);
-    g.fillStyle = '#ffffff'; k ? g.fillRect(x + w * (1 - t), y, w * t, 12) : g.fillRect(x, y, w * t, 12);
+    g.fillStyle = '#ffffff'; g.fillRect(k ? x + w * (1 - t) : x, y, w * t, 12);
     const gr = g.createLinearGradient(0, y, 0, y + 12); gr.addColorStop(0, f > 0.3 ? '#ffe45c' : '#ff6b5c'); gr.addColorStop(1, f > 0.3 ? '#ff9a1a' : '#c41f2f');
-    g.fillStyle = gr; k ? g.fillRect(x + w * (1 - f), y, w * f, 12) : g.fillRect(x, y, w * f, 12);
+    g.fillStyle = gr; g.fillRect(k ? x + w * (1 - f) : x, y, w * f, 12);
     g.font = "bold 10px monospace"; g.textBaseline = 'top'; g.textAlign = k ? 'right' : 'left'; g.fillStyle = '#fff';
     const two = mem[VDP.SCENE] & 1;
     g.fillText(two ? `P${k + 1} ${FIGHTERS[k].name}` : k ? `${FIGHTERS[1].name} LV${mem[VDP.ROUND]}` : FIGHTERS[0].name, k ? x + w : x, y + 17);
