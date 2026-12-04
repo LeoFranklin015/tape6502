@@ -11,6 +11,9 @@ export interface StoreCart {
   owned?: number;
 }
 
+/** Revive a cartridge serialized by the server (`price` as a decimal string). */
+export const reviveCart = (c: Omit<StoreCart, 'price'> & { price: string }): StoreCart => ({ ...c, price: BigInt(c.price) });
+
 export const formatPrice = (wei: bigint): string => (wei ? `${ethers.formatEther(wei)} OKB` : 'Free');
 export const soldOut = (c: StoreCart): boolean => !!c.supply && c.sold >= c.supply;
 

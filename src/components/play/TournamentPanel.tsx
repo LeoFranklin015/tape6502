@@ -20,7 +20,8 @@ export const timeLeft = (t: TournamentInfo, now: number): string => {
 };
 
 interface Props {
-  arcade: Arcade;
+  /** null until the contract ABIs have loaded; the card then shows the server's values. */
+  arcade: Arcade | null;
   tid: number;
   /** Display name of the tournament's game. */
   game: string;
@@ -32,11 +33,13 @@ interface Props {
   /** The held run was claimed or abandoned; the console may continue. */
   onDone(): void;
   link?: boolean;
+  /** Values read by the server, shown until the first poll answers. */
+  initial?: { t: TournamentInfo; now: number };
 }
 
 interface Snapshot { t: TournamentInfo; rows: ClaimRow[]; now: number; tries: { left: number; max: number } | null }
 
-export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, link }: Props) {
+export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, link, initial }: Props) {
   const { wallet, connect } = useWallet();
   const { t: tr } = useLang();
   const [entry, setEntry] = useState<Entry | null>(null);
@@ -47,17 +50,18 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
   const address = wallet?.address;
 
   const load = useCallback(async (): Promise<Snapshot> => {
-    const [t, now] = await Promise.all([arcade.tournament(tid), arcade.now()]);
-    const [rows, tries] = await Promise.all([arcade.claims(t, now), address ? arcade.triesLeft(tid, address) : Promise.resolve(null)]);
+    const a = arcade!;
+    const [t, now] = await Promise.all([a.tournament(tid), a.now()]);
+    const [rows, tries] = await Promise.all([a.claims(t, now), address ? a.triesLeft(tid, address) : Promise.resolve(null)]);
     return { t, rows, now, tries };
   }, [arcade, tid, address]);
-  const { data, error, refresh } = usePoll(load, 3000, [load]);
+  const { data, error, refresh } = usePoll(arcade ? load : null, 3000, [load]);
 
   useEffect(() => () => prover.current?.terminate(), []);
   const getProver = () => (prover.current ??= new Prover());
 
   useEffect(() => {
-    if (!data || !wallet) return;
+    if (!data || !wallet || !arcade) return;
     for (const c of data.rows) {
       if (c.st === 2 && c.turn === 0 && c.player.toLowerCase() === wallet.address.toLowerCase() && !defending.current) {
         defending.current = true;
@@ -72,6 +76,7 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
   }, [data, wallet, arcade, log]);
 
   const enter = async () => {
+    if (!arcade) return;
     setBusy('enter');
     try {
       const w = await connect();
@@ -86,7 +91,7 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
   };
 
   const submit = async () => {
-    if (!entry || !run || !data) return;
+    if (!entry || !run || !data || !arcade) return;
     setBusy('submit');
     try {
       const w = await connect();
@@ -109,8 +114,9 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
     setBusy('');
   };
 
-  const t = data?.t;
-  const open = !!t && !t.finalized && t.end > (data?.now ?? 0);
+  const t = data?.t ?? initial?.t;
+  const now = data?.now ?? initial?.now ?? 0;
+  const open = !!t && !t.finalized && t.end > now;
   const me = address?.toLowerCase();
   const scored = data?.rows.filter((r) => r.st !== 4).length ?? 0;
   return (
@@ -119,7 +125,7 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
         {link && <p className="tour-name"><Link href={`/tournaments/${tid}`}>{t?.name ?? `#${tid}`}</Link><span className="hint"> · {game}</span></p>}
         <div className="tour-main">
           <div><p className="label"><T k="aPrize">Prize</T></p><p className="value mono">{t ? `${ethers.formatEther(t.prize)} OKB` : '–'}</p></div>
-          <div><p className="label"><T k="aEnds">Ends in</T></p><p className={`value mono${open ? ' live' : ''}`}>{t && data ? timeLeft(t, data.now) : '–'}</p></div>
+          <div><p className="label"><T k="aEnds">Ends in</T></p><p className={`value mono${open ? ' live' : ''}`}>{t && now ? timeLeft(t, now) : '–'}</p></div>
         </div>
         <dl className="tour-meta">
           <div><dt>{tr('Scores', '分数')}</dt><dd className="mono">{data ? scored : '–'}</dd></div>
@@ -139,7 +145,7 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
       </div>
       <div className="lb">
         <h2 className="h4">{tr('Leaderboard', '排行榜')}</h2>
-        {!data ? <p className="hint">{tr('Loading from X Layer…', '正在从 X Layer 读取…')}</p>
+        {!data ? <div aria-busy="true"><div className="skel skel-line" /><div className="skel skel-line" /><div className="skel skel-line w60" /></div>
           : !data.rows.length ? <div className="empty-state"><p>{tr('No scores yet.', '还没有分数。')}</p><p className="hint">{tr('Be the first to enter and submit a score.', '成为第一个报名并提交分数的人。')}</p></div>
           : <table className="board">
             <thead><tr><td>#</td><td>{tr('Player', '玩家')}</td><td>{tr('Score', '分数')}</td><td>{tr('Status', '状态')}</td></tr></thead>

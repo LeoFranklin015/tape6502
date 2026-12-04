@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { chainClients } from '@/lib/client/chain-hooks';
 
-export function ChainTitle({ kind, id }: { kind: 'store' | 'tournament'; id: number }) {
-  const [name, setName] = useState<string | null>(null);
+export function ChainTitle({ kind, id, initial }: { kind: 'store' | 'tournament'; id: number; initial?: string }) {
+  const [name, setName] = useState<string | null>(initial ?? null);
   useEffect(() => {
     let live = true;
     chainClients()

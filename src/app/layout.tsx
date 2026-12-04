@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: { default: 'Tape6502 Pocket | The handheld with a NAND-gate CPU', template: '%s | Tape6502' },
   description: 'A 6502 CPU built from 2,978 TapeOut NAND gates and taped out on X Layer. Play original games, enter free tournaments, and every score can be proven by the chip on chain.',
   icons: { icon: ICON },
+  alternates: { types: { 'text/plain': '/llms.txt' } },
   openGraph: {
     title: 'Tape6502: the chain is the referee',
     description: 'A NAND-gate 6502 taped out on X Layer. Cheat-proof game tournaments where the chip settles every dispute.',

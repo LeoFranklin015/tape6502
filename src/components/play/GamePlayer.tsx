@@ -31,13 +31,13 @@ interface Props {
   top?: ReactNode;
   /** Start is gold only when the page has no more important action (Enter, Buy, Run). */
   startPrimary?: boolean;
-  /** Tournament runs are 1-player: hide the 2-player toggle. */
-  hideTwo?: boolean;
+  /** Offer the 1/2-player switch (game pages only); elsewhere 2-player cartridges run 1-player. */
+  twoToggle?: boolean;
   /** Text links shown beside Verify (game page, Studio, store). */
   links?: ReactNode;
 }
 
-export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile, top, startPrimary = true, hideTwo = false, links }: Props) {
+export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile, top, startPrimary = embed, twoToggle = embed, links }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
   const [chip, setChip] = useState<Chip | null>(null);
@@ -53,6 +53,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
   useEffect(() => { cb.current = { onGameOver, log }; });
   const { t } = useLang();
   const supportsTwo = TWO_PLAYER.has(cart.id);
+  useEffect(() => { if (!twoToggle && twoPlayer()) setTwoPlayer(false); }, [twoToggle]);
 
   useEffect(() => {
     let live = true;
@@ -164,7 +165,12 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
         </div>
         <div className="pad-r">
           <button type="button" className={`btn ${startPrimary ? 'btn-1' : 'btn-2'} start`} onClick={() => press(' ')}><T k="start">Start</T></button>
-          {supportsTwo && !hideTwo && <button type="button" className="btn btn-2 btn-s two-p" aria-pressed={two} onClick={() => setTwoPlayer(!two)}>{two ? t('2 players', '2 名玩家') : t('1 player', '1 名玩家')}</button>}
+          {supportsTwo && twoToggle && (
+            <div className="seg" role="group" aria-label={t('Players', '玩家人数')}>
+              <button type="button" aria-pressed={!two} onClick={() => setTwoPlayer(false)}>{t('1 player', '1 名玩家')}</button>
+              <button type="button" aria-pressed={two} onClick={() => setTwoPlayer(true)}>{t('2 players', '2 名玩家')}</button>
+            </div>
+          )}
           {embed && state.over && <button type="button" className="btn btn-2 btn-s" onClick={share}><T k="share">Share score on X</T></button>}
         </div>
       </div>

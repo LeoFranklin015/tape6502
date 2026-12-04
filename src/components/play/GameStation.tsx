@@ -11,7 +11,7 @@ import { cartFromFile } from '@/lib/client/assets';
 import { LOCAL_HINT } from '@/lib/games';
 import { TITLES } from '@/lib/engine/carts';
 import { T, useLang } from '@/lib/client/i18n';
-import type { Entry } from '@/lib/client/arcade';
+import type { Entry, TournamentInfo } from '@/lib/client/arcade';
 import type { Player, Run } from '@/lib/client/player';
 
 interface Props {
@@ -23,9 +23,11 @@ interface Props {
   allowFiles?: boolean;
   /** Text links under the console (game page, Studio, store). */
   links?: ReactNode;
+  /** The single tournament as read by the server, so its card renders before the client's first chain read. */
+  tour?: { info: TournamentInfo; now: number; game: string };
 }
 
-export function GameStation({ base, tids, children, allowFiles, links }: Props) {
+export function GameStation({ base, tids, children, allowFiles, links, tour }: Props) {
   const { lines, log } = useLog();
   const { t } = useLang();
   const chain = useChainClients();
@@ -36,12 +38,13 @@ export function GameStation({ base, tids, children, allowFiles, links }: Props) 
 
   const listTournaments = useCallback(async () => {
     if (!chain) return [];
+    if (tour) return [{ ...tour.info, now: tour.now, game: tour.game }];
     const [all, carts, now] = await Promise.all([chain.arcade.tournaments(), chain.store.carts(), chain.arcade.now()]);
     const names = new Map(carts.map((c) => [c.id, c.name]));
     return all
       .map((x) => ({ ...x, now, game: x.storeCart === null ? 'uploaded cartridge' : names.get(x.storeCart) ?? `store cartridge #${x.storeCart}` }))
       .filter((x) => (tids === 'auto' ? x.game === base.title : Array.isArray(tids) ? tids.includes(x.id) : x.storeCart === tids.store));
-  }, [chain, tids, base.title]);
+  }, [chain, tids, base.title, tour]);
   const { data: tours } = usePoll(chain ? listTournaments : null, 15000, [listTournaments]);
   const sponsorHref = Array.isArray(tids) ? '/studio#sponsor' : `/studio?sponsor=${typeof tids === 'object' ? tids.store : base.id}#sponsor`;
   const shown = tours?.find((x) => !x.finalized) ?? tours?.[0];
@@ -74,13 +77,14 @@ export function GameStation({ base, tids, children, allowFiles, links }: Props) 
   return (
     <div className="arcade">
       <GamePlayer cart={cart} log={log} lines={lines} onPlayer={setPlayer} onGameOver={onGameOver}
-        startPrimary={tids === 'auto' || (Array.isArray(tids) && !tids.length)} hideTwo={single} links={links}
+        twoToggle={tids === 'auto'} links={links}
         notice={entry && !run ? t('Tournament run ready: press Space or tap Start', '锦标赛对局已就绪：按空格键或开始键') : undefined}
         onDropFile={allowFiles ? onDropFile : undefined} />
       <section className="side">
-        {single && (chain && shown
-          ? <TournamentPanel key={shown.id} arcade={chain.arcade} tid={shown.id} game={shown.game} log={log} run={run} onEntry={onEntry} onDone={onDone} />
-          : <p className="hint">{t('Loading the tournament from X Layer…', '正在从 X Layer 读取锦标赛…')}</p>)}
+        {single && ((chain && shown) || tour
+          ? <TournamentPanel key={tids[0]} arcade={chain?.arcade ?? null} tid={tids[0]} game={shown?.game ?? tour!.game} log={log} run={run} onEntry={onEntry} onDone={onDone}
+              initial={tour && { t: tour.info, now: tour.now }} />
+          : <div className="tour-summary" aria-busy="true"><div className="skel skel-line w60" /><div className="skel skel-big" /><div className="skel skel-line" /><div className="skel skel-btn" /></div>)}
         {children}
         {allowFiles && (
           <div className="dev">

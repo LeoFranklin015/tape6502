@@ -1,6 +1,6 @@
 @font-face{font-family:"Archivo";font-weight:400 800;font-display:swap;src:url("/assets/fonts/archivo-latin.woff2") format("woff2")}
 :root{
-  --bg:#121114;--raise:#19181c;--line:#2d2b31;--line2:#45424b;--text:#f3efe7;--text2:#cfc8bc;--accent:#e3b341;--accent-h:#efc35a;--on-accent:#16130c;
+  --bg:#121114;--raise:#19181c;--line:#2d2b31;--line2:#45424b;--text:#f3efe7;--text2:#dcd5c9;--accent:#e3b341;--accent-h:#efc35a;--on-accent:#16130c;
   --sans:"Archivo","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
   --t-cap:.8125rem;--t1:.875rem;--t2:1rem;--t3:1.125rem;--t4:1.5rem;--t5:2.5rem;--t6:3.5rem;
   --s0:4px;--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:48px;--s6:64px;--s8:128px;--pad:48px}

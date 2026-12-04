@@ -31,6 +31,6 @@ export const ZH: Record<string, string> = {
   linkBtn: '连接钱包', copy: '复制', waiting: '等待你签名',
   toClaude: '添加到 Claude', toGpt: '添加到 ChatGPT', toCursor: '添加到 Cursor', toVscode: '添加到 VS Code', toCC: '复制 Claude Code 命令', connHint: 'Cursor 和 VS Code 会自动填入链接。Claude 和 ChatGPT 会复制链接并打开设置页，粘贴即可。',
   verifyRun: '核验本次运行', evalsShort: '门运算', howCtl: '玩法与操作',
-  tsT1: '免费报名', tsB1: '种子由链上选定，没人能提前练习这一局。', tsT2: '在芯片上游玩', tsB2: '每个输入都按 CPU 周期记录。',
+  tsT1: '免费报名', tsB1: '报名时由链上选定随机种子。没人能提前练习。', tsT2: '在芯片上游玩', tsB2: '每个输入都按 CPU 周期记录。',
   tsT3: '提交并缴纳保证金', tsB3: '挑战期内任何人都可以质疑分数。', tsT4: '一个周期定胜负', tsB4: '争议缩小到一个周期，由 TapeOut 电路在 X Layer 上执行。',
 };

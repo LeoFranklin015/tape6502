@@ -8,7 +8,8 @@ import { PocketHero, Speed } from '@/components/landing/PocketHero';
 import { Bisection } from '@/components/landing/Bisection';
 import { T } from '@/lib/client/i18n';
 import { CARTS } from '@/lib/engine/carts';
-import { CHAIN, TAPEOUT_TX, addressUrl, txUrl } from '@/lib/site';
+import { CHAIN, SITE_URL, TAPEOUT_TX, addressUrl, txUrl } from '@/lib/site';
+import { JsonLd } from '@/components/JsonLd';
 import '@/styles/pocket.css';
 
 function templateListing(): string {
@@ -21,6 +22,12 @@ export default function Home() {
   return (
     <>
       <a className="skip" href="#main"><T k="skip">Skip to content</T></a>
+      <JsonLd data={{
+        '@type': 'WebApplication', name: 'Tape6502', url: SITE_URL, image: `${SITE_URL}/assets/card.png`, applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)',
+        description: 'A 6502 CPU built from 2,978 TapeOut NAND gates and taped out on X Layer. Play original games in the browser, enter free on-chain tournaments, and every disputed score is settled by the chip on chain.',
+        isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+        hasPart: CARTS.map((c) => ({ '@type': 'VideoGame', name: c.title, genre: c.genre, url: `${SITE_URL}/games/${c.id}` })),
+      }} />
       <SiteHeader />
       <main id="main">
         <PocketHero />

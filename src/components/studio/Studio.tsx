@@ -129,7 +129,7 @@ export default function Studio() {
         </div>
       </section>
       <div className="studio-side">
-        {cart ? <GamePlayer cart={cart} log={log} lines={lines} startPrimary={false} /> : <p className="hint"><T k="stLoading">Loading the chip…</T></p>}
+        {cart ? <GamePlayer cart={cart} log={log} lines={lines} twoToggle /> : <p className="hint"><T k="stLoading">Loading the chip…</T></p>}
         <details className="ref">
           <summary><T k="memMap">Memory map</T></summary>
           <table><tbody>

@@ -1,7 +1,7 @@
 import { T } from '@/lib/client/i18n';
 
 const STEPS = [
-  ['tsT1', 'Enter for free', 'tsB1', 'The chain picks your seed, so nobody can practise the run.'],
+  ['tsT1', 'Enter for free', 'tsB1', 'The chain picks your random seed when you enter. No one can practise it in advance.'],
   ['tsT2', 'Play on the chip', 'tsB2', 'Every input is recorded by CPU cycle.'],
   ['tsT3', 'Submit with a bond', 'tsB3', 'Anyone can challenge the score during the window.'],
   ['tsT4', 'One cycle settles it', 'tsB4', 'A dispute narrows to one cycle, which the TapeOut circuit runs on X Layer.'],
