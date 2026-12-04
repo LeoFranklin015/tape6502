@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/PageShell';
 import { GameStation } from '@/components/play/GameStation';
-import { Controls } from '@/components/play/Controls';
+import { HelpTabs } from '@/components/play/HelpTabs';
 import { LocalGame } from '@/components/play/LocalGame';
 import { T } from '@/lib/client/i18n';
 import { CARTS, cartInfo } from '@/lib/engine/carts';
@@ -39,20 +39,14 @@ export default async function Game({ params }: Props) {
       lead={c ? <><T k={`g_${id}`}>{c.genre}</T>{c.two && <> · <T k="twoP">1–2 players</T></>}</> : <T k="localLead">Your own cartridge from the Studio, running on the same gates.</T>}
       crumbs={[{ href: '/games', k: 'navGames', en: 'Games' }]}
     >
-      {!c ? <LocalGame><Controls two={false} /></LocalGame> : <GameStation base={base} tids="auto">
-        <div>
-          <h2 className="h3"><T k="howTo">How to play</T></h2>
-          <p>{base.hint}</p>
-          {base.two && <p className="hint">{base.two}</p>}
-        </div>
-        <Controls two={!!c?.two} />
-        {(
-          <div className="links">
-            <Link className="btn btn-2 btn-s" href={`/embed/${id}`} target="_blank"><T k="embedOpen">Open the embed player</T></Link>
-            <Link className="btn btn-2 btn-s" href={`/studio?src=${id}`}><T k="viewSrc">View source in Studio</T></Link>
-          </div>
-        )}
-      </GameStation>}
+      {!c ? <LocalGame><HelpTabs hint={base.hint} twoPlayer={false} /></LocalGame> : (
+        <GameStation base={base} tids="auto" links={<>
+          <Link className="btn-text" href={`/embed/${id}`} target="_blank"><T k="embedOpen">Open the embed player</T></Link>
+          <Link className="btn-text" href={`/studio?src=${id}`}><T k="viewSrc">View source in Studio</T></Link>
+        </>}>
+          <HelpTabs hint={base.hint} two={base.two} twoPlayer={!!c.two} />
+        </GameStation>
+      )}
     </PageShell>
   );
 }

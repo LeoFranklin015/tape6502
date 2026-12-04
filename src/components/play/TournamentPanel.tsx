@@ -112,37 +112,49 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
   const t = data?.t;
   const open = !!t && !t.finalized && t.end > (data?.now ?? 0);
   const me = address?.toLowerCase();
+  const scored = data?.rows.filter((r) => r.st !== 4).length ?? 0;
   return (
-    <div className="tour">
-      <div className="row">
-        <div><p className="label"><T k="aTour">Tournament</T></p><div className="value">{link ? <Link href={`/tournaments/${tid}`}>{t?.name ?? `#${tid}`}</Link> : t?.name ?? '–'}</div><div className="hint">{tr('Game', '游戏')}: {game}</div></div>
-        <div><p className="label"><T k="aPrize">Prize</T></p><div className="value mono">{t ? `${ethers.formatEther(t.prize)} OKB` : '–'}</div></div>
-        <div><p className="label"><T k="aEnds">Ends in</T></p><div className="value mono">{t && data ? timeLeft(t, data.now) : '–'}</div></div>
+    <>
+      <div className="tour-summary">
+        {link && <p className="tour-name"><Link href={`/tournaments/${tid}`}>{t?.name ?? `#${tid}`}</Link><span className="hint"> · {game}</span></p>}
+        <div className="tour-main">
+          <div><p className="label"><T k="aPrize">Prize</T></p><p className="value mono">{t ? `${ethers.formatEther(t.prize)} OKB` : '–'}</p></div>
+          <div><p className="label"><T k="aEnds">Ends in</T></p><p className={`value mono${open ? ' live' : ''}`}>{t && data ? timeLeft(t, data.now) : '–'}</p></div>
+        </div>
+        <dl className="tour-meta">
+          <div><dt>{tr('Scores', '分数')}</dt><dd className="mono">{data ? scored : '–'}</dd></div>
+          <div><dt>{tr('Bond', '保证金')}</dt><dd className="mono">{t ? `${ethers.formatEther(t.bond)} OKB` : '–'}</dd></div>
+          <div><dt>{tr('Challenge window', '挑战期')}</dt><dd className="mono">{t ? `${Math.round(t.challengeWindow / 60)} min` : '–'}</dd></div>
+        </dl>
+        <div className="actions">
+          {!entry && <button type="button" id="enter" className="btn btn-1" onClick={enter} disabled={!open || busy !== '' || (data?.tries?.left ?? 1) <= 0}>{busy === 'enter' ? tr('Entering…', '正在报名…') : open || !t ? tr('Enter tournament (free)', '报名锦标赛（免费）') : tr('Tournament closed', '锦标赛已结束')}</button>}
+          {entry && run && <button type="button" className="btn btn-1" onClick={submit} disabled={busy !== ''}>{busy === 'submit' ? tr('Submitting…', '正在提交…') : tr(`Submit score ${run.score}`, `提交分数 ${run.score}`)}</button>}
+          {entry && !run && <p className="hint">{tr(`Entry #${entry.id} is live: play the run in the console.`, `报名 #${entry.id} 已生效：请在控制台中完成本局。`)}</p>}
+          {isFork(CHAIN) && <button type="button" className="btn btn-2 btn-s" onClick={cheat} disabled={busy !== ''}>{tr('Send a cheater', '派出作弊者')}</button>}
+        </div>
+        <p className="hint">
+          {wallet ? `${wallet.kind}: ${short(wallet.address)}${data?.tries ? ` · ${data.tries.left} of ${data.tries.max} entries left` : ''}` : tr('Entry is free; you pay only gas. Scores need OKX Wallet or another wallet on X Layer.', '报名免费，只需支付 gas。提交分数需要 OKX 钱包或其他 X Layer 钱包。')}
+          {error && <span className="bad"> · {tr('Chain read failed, retrying', '链上读取失败，正在重试')}</span>}
+        </p>
       </div>
-      <div className="actions">
-        {!entry && <button type="button" className="primary" onClick={enter} disabled={!open || busy !== '' || (data?.tries?.left ?? 1) <= 0}>{busy === 'enter' ? tr('Entering…', '正在报名…') : tr('Enter tournament (free)', '报名锦标赛（免费）')}</button>}
-        {entry && run && <button type="button" className="primary" onClick={submit} disabled={busy !== ''}>{busy === 'submit' ? tr('Submitting…', '正在提交…') : tr(`Submit score ${run.score}`, `提交分数 ${run.score}`)}</button>}
-        {entry && !run && <span className="hint">{tr(`Entry #${entry.id} is live: play the run in the console.`, `报名 #${entry.id} 已生效：请在控制台中完成本局。`)}</span>}
-        {isFork(CHAIN) && <button type="button" className="ghost" onClick={cheat} disabled={busy !== ''}>{tr('Send a cheater', '派出作弊者')}</button>}
+      <div className="lb">
+        <h2 className="h4">{tr('Leaderboard', '排行榜')}</h2>
+        {!data ? <p className="hint">{tr('Loading from X Layer…', '正在从 X Layer 读取…')}</p>
+          : !data.rows.length ? <div className="empty-state"><p>{tr('No scores yet.', '还没有分数。')}</p><p className="hint">{tr('Be the first to enter and submit a score.', '成为第一个报名并提交分数的人。')}</p></div>
+          : <table className="board">
+            <thead><tr><td>#</td><td>{tr('Player', '玩家')}</td><td>{tr('Score', '分数')}</td><td>{tr('Status', '状态')}</td></tr></thead>
+            <tbody>
+              {data.rows.map((r, i) => (
+                <tr key={r.id} className={r.st === 4 ? 'rej' : ''}>
+                  <td className="mono">{r.st === 4 ? '–' : i + 1}</td>
+                  <td className="mono" title={r.player}>{short(r.player)}{me && r.player.toLowerCase() === me ? tr(' (you)', '（你）') : ''}</td>
+                  <td className="mono">{r.score}</td>
+                  <td>{r.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>}
       </div>
-      <div className="hint">
-        {wallet ? `${wallet.kind}: ${short(wallet.address)}${data?.tries ? ` · ${data.tries.left} of ${data.tries.max} entries left` : ''}` : tr('Entry is free; you pay only gas. Scores need OKX Wallet or another wallet on X Layer.', '报名免费，只需支付 gas。提交分数需要 OKX 钱包或其他 X Layer 钱包。')}
-        {error && <span className="bad"> · {tr('Chain read failed, retrying', '链上读取失败，正在重试')}</span>}
-      </div>
-      <table className="board">
-        <thead><tr><td>#</td><td>{tr('Player', '玩家')}</td><td>{tr('Score', '分数')}</td><td>{tr('Status', '状态')}</td></tr></thead>
-        <tbody>
-          {!data ? <tr><td colSpan={4}>{tr('Loading from X Layer…', '正在从 X Layer 读取…')}</td></tr>
-            : data.rows.length ? data.rows.map((r, i) => (
-              <tr key={r.id} className={r.st === 4 ? 'rej' : ''}>
-                <td>{r.st === 4 ? '–' : i + 1}</td>
-                <td className="mono">{short(r.player)}{me && r.player.toLowerCase() === me ? tr(' (you)', '（你）') : ''}</td>
-                <td className="mono">{r.score}</td>
-                <td>{r.status}</td>
-              </tr>
-            )) : <tr><td colSpan={4}>{tr('No scores yet. Be the first.', '还没有分数。成为第一个吧。')}</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    </>
   );
 }

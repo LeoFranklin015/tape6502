@@ -67,7 +67,7 @@ export default function Home() {
           <h2><T k="navTour">Tournaments</T></h2>
           <p className="lead"><T k="tourLine">A disputed run is halved until one cycle is left. X Layer runs that cycle on the circuit.</T></p>
           <div className="run">
-            <p className="run-h"><T k="recTitle">Recorded run · local X Layer mainnet fork · bars in log scale</T></p>
+            <p className="run-h"><T k="recTitle">Recorded demo of a dispute · bars in log scale</T></p>
             <dl className="run-facts">
               <div><dt><T k="claimed">Claimed score</T></dt><dd>52</dd></div>
               <div><dt><T k="real">Score in the chip&apos;s replay</T></dt><dd>2</dd></div>

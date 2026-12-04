@@ -16,5 +16,5 @@ export function BuyButton({ store, cart, onBought, onError }: { store: Store; ca
     try { await store.buy(await connect(), cart); onBought(); } catch (e) { onError(`Buy failed: ${errText(e)}`); }
     setBusy(false);
   };
-  return <button type="button" className="primary" onClick={buy} disabled={busy}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : cart.price ? `${t('Buy', '购买')} ${formatPrice(cart.price)}` : t('Collect (free)', '免费领取')}</button>;
+  return <button type="button" className="btn btn-1" onClick={buy} disabled={busy}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : cart.price ? `${t('Buy', '购买')} ${formatPrice(cart.price)}` : t('Collect (free)', '免费领取')}</button>;
 }

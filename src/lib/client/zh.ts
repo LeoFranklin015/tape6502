@@ -11,7 +11,7 @@ export const ZH: Record<string, string> = {
   modNote: '来自分层综合（2,990）。链上使用的扁平网表为 2,978 个门。',
   fNand: 'NAND 门', fLatch: '锁存器', fNet: 'TapeOut 网表', fTest: 'Klaus Dormann 6502 功能测试', fPass: '通过，9,600 万周期', fSpeed: '本浏览器速度',
   tourLine: '有争议的运行被不断对半分，直到只剩一个周期。X Layer 在电路上执行这个周期。',
-  recTitle: '录制的运行 · 本地 X Layer 主网分叉 · 条形为对数刻度', claimed: '声称分数', real: '芯片重放分数', length: '运行长度', prev: '上一步', next: '下一轮', replay: '重播',
+  recTitle: '一次争议的录制演示 · 条形为对数刻度', claimed: '声称分数', real: '芯片重放分数', length: '运行长度', prev: '上一步', next: '下一轮', replay: '重播',
   honest: '它证明游戏按规则进行。它无法证明是真人在操作。',
   buildLine: '在浏览器里写 6502，在芯片上运行，在链上出售。', size: '卡带大小上限', sizeV: '61 KB', price: '价格与数量', priceV: '由你决定',
   you: '开发者', platform: '平台', studio: '打开 Studio', store: '浏览商店',
@@ -30,4 +30,7 @@ export const ZH: Record<string, string> = {
   openFile: '打开 .s 文件', starter: '入门模板', agentH: '用 AI 编程助手开发', agentLine: '连接钱包即可获得你的 MCP 链接。AI 助手在真实芯片上编写和测试，上架内容由你签名。', dlSkill: '下载 SKILL.md',
   linkBtn: '连接钱包', copy: '复制', waiting: '等待你签名',
   toClaude: '添加到 Claude', toGpt: '添加到 ChatGPT', toCursor: '添加到 Cursor', toVscode: '添加到 VS Code', toCC: '复制 Claude Code 命令', connHint: 'Cursor 和 VS Code 会自动填入链接。Claude 和 ChatGPT 会复制链接并打开设置页，粘贴即可。',
+  verifyRun: '核验本次运行', evalsShort: '门运算', howCtl: '玩法与操作',
+  tsT1: '免费报名', tsB1: '种子由链上选定，没人能提前练习这一局。', tsT2: '在芯片上游玩', tsB2: '每个输入都按 CPU 周期记录。',
+  tsT3: '提交并缴纳保证金', tsB3: '挑战期内任何人都可以质疑分数。', tsT4: '一个周期定胜负', tsB4: '争议缩小到一个周期，由 TapeOut 电路在 X Layer 上执行。',
 };

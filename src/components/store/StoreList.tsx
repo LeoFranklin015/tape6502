@@ -18,7 +18,11 @@ export function StoreList() {
   const { data, error } = usePoll(chain ? load : null, 30000, [load]);
   if (!data) return <p className="hint">{error ? t('Could not reach X Layer, retrying…', '无法连接 X Layer，正在重试…') : t('Loading cartridges from X Layer…', '正在从 X Layer 读取卡带…')}</p>;
   if (!data.length) return <p className="hint">{t('No cartridges published yet.', '还没有发布的卡带。')}</p>;
+  const one = data.every((c) => c.dev.toLowerCase() === data[0].dev.toLowerCase());
+  const devName = (d: string) => (me && d.toLowerCase() === me.toLowerCase() ? t('you', '你') : short(d));
   return (
+    <>
+    {one && <p className="hint list-sub">{t('Developer', '开发者')} <span className="mono">{devName(data[0].dev)}</span> · {data.length} {t('cartridges', '款卡带')}</p>}
     <ul className="slist">
       {data.map((c) => {
         const thumb = thumbOf(c.name);
@@ -28,16 +32,18 @@ export function StoreList() {
               {thumb ? <Image src={thumb} alt="" width={56} height={56} unoptimized /> : <span className="sc-blank" aria-hidden="true">#{c.id}</span>}
               <span className="sc-main">
                 <b>{c.name}</b>
-                <span className="hint">#{c.id} · {t('by', '开发者')} {me && c.dev.toLowerCase() === me.toLowerCase() ? t('you', '你') : short(c.dev)} · {c.romSize.toLocaleString()} {t('bytes', '字节')}</span>
+                <span className="hint"><span className="mono">#{c.id}</span>{!one && <> · {t('by', '开发者')} <span className="mono">{devName(c.dev)}</span></>} · <span className="mono">{c.romSize.toLocaleString()}</span> {t('bytes', '字节')}</span>
               </span>
               <span className="sc-end">
                 <b className="mono">{formatPrice(c.price)}</b>
                 <span className="hint">{c.owned ? t('Owned', '已拥有') : soldOut(c) ? t('Sold out', '已售罄') : c.supply ? `${c.sold}/${c.supply} ${t('sold', '已售')}` : `${c.sold} ${t('sold', '已售')}`}</span>
               </span>
+              <span className="sc-go" aria-hidden="true">{c.owned ? t('Play', '游玩') : t('View', '查看')} →</span>
             </Link>
           </li>
         );
       })}
     </ul>
+    </>
   );
 }

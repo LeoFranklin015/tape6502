@@ -35,10 +35,10 @@ export function PublishForm({ name, build }: { name: string; build(): Promise<Ui
       <h2 className="h3" id="pubH"><T k="pubH">Publish to the store</T></h2>
       <p><T k="pubLine">Assembles the editor&apos;s code and stores the ROM on X Layer. Anyone can play it; buyers pay you directly, and it can host tournaments.</T></p>
       <form className="form" onSubmit={publish}>
-        <input aria-label={t('Name', '名称')} placeholder={name} maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <input aria-label={t('Price in OKB', '价格（OKB）')} inputMode="decimal" pattern="\d*(\.\d{0,18})?" value={price} onChange={(e) => setPrice(e.target.value)} title={t('Price in OKB, 0 for free', '价格（OKB），0 表示免费')} />
-        <input aria-label={t('Copies (0 = unlimited)', '份数（0 = 不限）')} inputMode="numeric" pattern="\d*" value={supply} onChange={(e) => setSupply(e.target.value)} title={t('Copies for sale, 0 for unlimited', '出售份数，0 表示不限')} />
-        <button type="submit" disabled={busy}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : t('Publish', '上架')}</button>
+        <label className="field"><span className="field-label">{t('Name', '名称')}</span><input placeholder={name} maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label className="field"><span className="field-label">{t('Price (OKB)', '价格（OKB）')}</span><input placeholder="0 = free" inputMode="decimal" pattern="\d*(\.\d{0,18})?" value={price} onChange={(e) => setPrice(e.target.value)} title={t('Price in OKB, 0 for free', '价格（OKB），0 表示免费')} /></label>
+        <label className="field"><span className="field-label">{t('Supply', '份数')}</span><input placeholder="0 = unlimited" inputMode="numeric" pattern="\d*" value={supply} onChange={(e) => setSupply(e.target.value)} title={t('Copies for sale, 0 for unlimited', '出售份数，0 表示不限')} /></label>
+        <button type="submit" className="btn btn-1 btn-s" disabled={busy}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : t('Publish', '上架')}</button>
       </form>
       <p className="fine">{t('Price in OKB (0 = free) and copies for sale (0 = unlimited). You pay only gas.', '价格单位 OKB（0 = 免费），份数（0 = 不限量）。只需支付 gas。')}</p>
       {msg && <p className={`fine ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text} {msg.id !== undefined && <Link href={`/store/${msg.id}`}>{t('Open it in the store', '在商店中查看')}</Link>}</p>}

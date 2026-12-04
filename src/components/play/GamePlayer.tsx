@@ -6,6 +6,7 @@ import { loadCart, loadChip } from '@/lib/client/assets';
 import { keypad, TWO_PLAYER, twoPlayer, setTwoPlayer, onTwoPlayer } from '@/lib/engine/input';
 import { useLang, T } from '@/lib/client/i18n';
 import { CHAIN } from '@/lib/site';
+import { formatCount } from '@/lib/format';
 import type { Chip } from '@/lib/engine/tapecpu';
 import type { LogFn, LogLine } from './useLog';
 
@@ -28,9 +29,15 @@ interface Props {
   onDropFile?(f: File): void;
   /** Embed only: controls placed before the score in the top bar. */
   top?: ReactNode;
+  /** Start is gold only when the page has no more important action (Enter, Buy, Run). */
+  startPrimary?: boolean;
+  /** Tournament runs are 1-player: hide the 2-player toggle. */
+  hideTwo?: boolean;
+  /** Text links shown beside Verify (game page, Studio, store). */
+  links?: ReactNode;
 }
 
-export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile, top }: Props) {
+export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile, top, startPrimary = true, hideTwo = false, links }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
   const [chip, setChip] = useState<Chip | null>(null);
@@ -39,6 +46,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
   const [overScore, setOverScore] = useState(0);
   const [drop, setDrop] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [held, setHeld] = useState(false);
   const scoreEl = useRef<HTMLElement>(null), cyclesEl = useRef<HTMLElement>(null), evalsEl = useRef<HTMLElement>(null), clockEl = useRef<HTMLElement>(null);
   const cb = useRef({ onGameOver, log });
@@ -59,8 +67,8 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
       onState: (st) => { setState(st); if (st.mode === 'playing') setHeld(false); },
       onStats: (s) => {
         if (scoreEl.current) scoreEl.current.textContent = String(s.score);
-        if (cyclesEl.current) cyclesEl.current.textContent = s.cycles.toLocaleString();
-        if (evalsEl.current) evalsEl.current.textContent = s.evals.toLocaleString();
+        if (cyclesEl.current) cyclesEl.current.textContent = formatCount(s.cycles);
+        if (evalsEl.current) evalsEl.current.textContent = formatCount(s.evals);
         if (clockEl.current) clockEl.current.textContent = `${s.khz} kHz`;
       },
       onGameOver: (run): boolean => {
@@ -151,28 +159,26 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
       <div className="pad">
         <div className="dpad">
           {([['w', 'Up', '▲'], ['a', 'Left', '◀'], ['d', 'Right', '▶'], ['s', 'Down', '▼']] as const).map(([k, label, glyph]) => (
-            <button key={k} type="button" aria-label={label} onPointerDown={() => press(k)}>{glyph}</button>
+            <button key={k} data-k={k} type="button" aria-label={label} onPointerDown={() => press(k)}>{glyph}</button>
           ))}
         </div>
         <div className="pad-r">
-          <button type="button" className="btn btn-1 start" onClick={() => press(' ')}><T k="start">Start</T></button>
-          {supportsTwo && <button type="button" className="btn btn-2 btn-s two-p" aria-pressed={two} onClick={() => setTwoPlayer(!two)}>{two ? t('2 players', '2 名玩家') : t('1 player', '1 名玩家')}</button>}
+          <button type="button" className={`btn ${startPrimary ? 'btn-1' : 'btn-2'} start`} onClick={() => press(' ')}><T k="start">Start</T></button>
+          {supportsTwo && !hideTwo && <button type="button" className="btn btn-2 btn-s two-p" aria-pressed={two} onClick={() => setTwoPlayer(!two)}>{two ? t('2 players', '2 名玩家') : t('1 player', '1 名玩家')}</button>}
           {embed && state.over && <button type="button" className="btn btn-2 btn-s" onClick={share}><T k="share">Share score on X</T></button>}
         </div>
       </div>
       {!embed && <>
-        <p className="hint">{(supportsTwo && two && cart.two) || cart.hint}</p>
-        <dl className="stats">
-          <div><dt><T k="aScore">Score</T></dt><dd ref={scoreEl}>0</dd></div>
-          <div><dt><T k="cycles">cycles</T></dt><dd ref={cyclesEl}>0</dd></div>
-          <div><dt><T k="evals">gate evaluations</T></dt><dd ref={evalsEl}>0</dd></div>
-          <div><dt><T k="aClock">clock</T></dt><dd ref={clockEl}>0 kHz</dd></div>
-        </dl>
-        <div className="row-btns">
-          {state.over && <button type="button" className="btn btn-2 btn-s" onClick={share}><T k="share">Share score on X</T></button>}
-          <button type="button" className="btn btn-2 btn-s" onClick={verify}><T k="verify">Replay and verify this run</T></button>
-          <button type="button" className="btn btn-2 btn-s" onClick={chainCheck} disabled={!CHAIN.circuits || busy}><T k="chainCheck">Check this cycle on X Layer</T></button>
+        <div className="stats">
+          <p className="stats-score"><span><T k="aScore">Score</T></span><b ref={scoreEl}>0</b></p>
+          <p className="stats-line"><span ref={cyclesEl}>0</span> <T k="cycles">cycles</T> · <span ref={evalsEl}>0</span> <T k="evalsShort">gate evaluations</T> · <span ref={clockEl}>0 kHz</span></p>
         </div>
+        <p className="tlinks">
+          {state.over && <button type="button" className="btn-text" onClick={share}><T k="share">Share score on X</T></button>}
+          <button type="button" className="btn-text" onClick={() => { setChecked(true); void verify(); }}><T k="verifyRun">Verify this run</T></button>
+          {checked && CHAIN.circuits && <button type="button" className="btn-text" onClick={chainCheck} disabled={busy}><T k="chainCheck">Check this cycle on X Layer</T></button>}
+          {links}
+        </p>
         {lines && <pre className="log" aria-live="polite">{lines.map((l) => <span key={l.id} className={l.level}>{l.msg}{'\n'}</span>)}</pre>}
       </>}
       {embed && <p className="emb-foot">2,978 NAND gates · <span ref={clockEl}>0 kHz</span> · <a href={`/games/${cart.id}`} target="_blank" rel="noopener">Tournaments</a></p>}

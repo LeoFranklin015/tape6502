@@ -42,14 +42,14 @@ export function SponsorForm({ initial }: { initial: string | null }) {
       <h2 className="h3" id="spH"><T k="spH">Sponsor a tournament</T></h2>
       <p><T k="spLine">Pick any store cartridge and fund the prize. Entry is free for players, scores are verified on chain and the best score takes the prize.</T></p>
       <form className="form" onSubmit={sponsor}>
-        <select aria-label={t('Cartridge', '卡带')} value={cart} onChange={(e) => setPick(e.target.value)} disabled={!carts}>
+        <label className="field"><span className="field-label">{t('Cartridge', '卡带')}</span><select value={cart} onChange={(e) => setPick(e.target.value)} disabled={!carts}>
           {!carts && <option value="">{t('Loading…', '加载中…')}</option>}
           {carts?.map((c) => <option key={c.id} value={c.id}>#{c.id} {c.name}</option>)}
-        </select>
-        <input aria-label={t('Tournament name', '锦标赛名称')} placeholder={title ? `${title} Cup` : ''} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-        <input aria-label={t('Prize in OKB', '奖金（OKB）')} inputMode="decimal" pattern="\d*(\.\d{0,18})?" value={prize} onChange={(e) => setPrize(e.target.value)} title={t('Prize in OKB', '奖金（OKB）')} />
-        <input aria-label={t('Days', '天数')} inputMode="decimal" pattern="\d*(\.\d+)?" value={days} onChange={(e) => setDays(e.target.value)} title={t('Length in days', '持续天数')} />
-        <button type="submit" disabled={busy || !carts}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : t('Sponsor', '赞助')}</button>
+        </select></label>
+        <label className="field"><span className="field-label">{t('Tournament name', '锦标赛名称')}</span><input placeholder={title ? `${title} Cup` : ''} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="field-label">{t('Prize (OKB)', '奖金（OKB）')}</span><input inputMode="decimal" pattern="\d*(\.\d{0,18})?" value={prize} onChange={(e) => setPrize(e.target.value)} title={t('Prize in OKB', '奖金（OKB）')} /></label>
+        <label className="field"><span className="field-label">{t('Duration (days)', '持续天数')}</span><input inputMode="decimal" pattern="\d*(\.\d+)?" value={days} onChange={(e) => setDays(e.target.value)} title={t('Length in days', '持续天数')} /></label>
+        <button type="submit" className="btn btn-1 btn-s" disabled={busy || !carts}>{busy ? t('Confirm in wallet…', '请在钱包中确认…') : t('Sponsor', '赞助')}</button>
       </form>
       <p className="fine">{t('Prize in OKB and length in days. Players post a 0.0002 OKB bond with each score claim; challenges run 10 minutes.', '奖金单位 OKB，时长单位天。玩家每次提交分数需押 0.0002 OKB 保证金；挑战期 10 分钟。')}</p>
       {msg && <p className={`fine ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text} {msg.id !== undefined && <Link href={`/tournaments/${msg.id}`}>{t('Open it', '查看')}</Link>}</p>}

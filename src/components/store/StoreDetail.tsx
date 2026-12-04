@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { GameStation } from '@/components/play/GameStation';
-import { Controls } from '@/components/play/Controls';
+import { HelpTabs } from '@/components/play/HelpTabs';
 import { BuyButton } from './BuyButton';
 import { useChainClients } from '@/lib/client/chain-hooks';
 import { useWallet, errText } from '@/lib/client/wallet-context';
@@ -43,20 +43,19 @@ export function StoreDetail({ id }: { id: number }) {
   const help = b ? HELP[b.id] : undefined;
   const base = { id: b?.id ?? 'local', title: cart.name, bytes: rom, hint: help?.hint ?? LOCAL_HINT, two: help?.two };
   return (
-    <GameStation base={base} tids={{ store: id }}>
-      <div className="store">
-        <div className="tour"><div className="row">
-          <div><p className="label"><T k="dev">Developer</T></p><div className="value mono"><a href={addressUrl(cart.dev)} target="_blank" rel="noopener">{me && cart.dev.toLowerCase() === me.toLowerCase() ? t('You', '你') : short(cart.dev)}</a></div></div>
-          <div><p className="label"><T k="aPrice">Price</T></p><div className="value mono">{formatPrice(cart.price)}</div></div>
-          <div><p className="label"><T k="sold">Sold</T></p><div className="value mono">{cart.sold}{cart.supply ? ` / ${cart.supply}` : ''}</div></div>
-        </div></div>
+    <GameStation base={base} tids={{ store: id }}
+      links={b && <Link className="btn-text" href={`/games/${b.id}`}>{t('Game page', '游戏页面')}</Link>}>
+      <div className="tour-summary">
+        <dl className="tour-meta">
+          <div><dt><T k="dev">Developer</T></dt><dd className="mono"><a href={addressUrl(cart.dev)} target="_blank" rel="noopener">{me && cart.dev.toLowerCase() === me.toLowerCase() ? t('You', '你') : short(cart.dev)}</a></dd></div>
+          <div><dt><T k="aPrice">Price</T></dt><dd className="mono">{formatPrice(cart.price)}</dd></div>
+          <div><dt><T k="sold">Sold</T></dt><dd className="mono">{cart.sold}{cart.supply ? ` / ${cart.supply}` : ''}</dd></div>
+        </dl>
         <div className="actions"><BuyButton store={chain.store} cart={cart} onBought={refresh} onError={setErr} /></div>
-        <p className="hint">{t('85% of every sale goes straight to the developer; 15% funds the arcade. The ROM is stored on X Layer: ', '每笔销售的 85% 直接归开发者，15% 用于街机运营。ROM 存储在 X Layer 上：')}{cart.romSize.toLocaleString()} {t('bytes', '字节')}, <a href={addressUrl(CHAIN.store!)} target="_blank" rel="noopener">{t('store contract', '商店合约')}</a>.</p>
+        <p className="hint">{t('85% of every sale goes straight to the developer; 15% funds the arcade. The ROM is stored on X Layer: ', '每笔销售的 85% 直接归开发者，15% 用于街机运营。ROM 存储在 X Layer 上：')}<span className="mono">{cart.romSize.toLocaleString()}</span> {t('bytes', '字节')}, <a href={addressUrl(CHAIN.store!)} target="_blank" rel="noopener">{t('store contract', '商店合约')}</a>.</p>
         {err && <p className="hint bad">{err}</p>}
       </div>
-      {help && <div><h2 className="h3"><T k="howTo">How to play</T></h2><p>{help.hint}</p>{help.two && <p className="hint">{help.two}</p>}</div>}
-      <Controls two={!!b?.two} />
-      {b && <p className="links"><Link className="btn btn-2 btn-s" href={`/games/${b.id}`}>{t('Game page', '游戏页面')}</Link></p>}
+      <HelpTabs hint={base.hint} two={help?.two} twoPlayer={!!b?.two} folded />
     </GameStation>
   );
 }

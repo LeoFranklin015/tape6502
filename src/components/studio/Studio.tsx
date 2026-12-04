@@ -21,8 +21,15 @@ import type { AsmMessage } from '@/lib/engine/asm';
 
 type Status = { kind: 'ok'; text: string } | { kind: 'bad'; errors: AsmMessage[] } | { kind: 'info'; text: string } | null;
 
+type Tab = 'publish' | 'sponsor' | 'agent';
+const TABS: [Tab, string, string][] = [['publish', 'Publish to the store', '发布到商店'], ['sponsor', 'Sponsor a tournament', '赞助锦标赛'], ['agent', 'Build with an AI agent', '用 AI 助手制作']];
+
 export default function Studio() {
   const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => {
+    const h = location.hash.slice(1);
+    return params.get('sponsor') !== null || h === 'sponsor' ? 'sponsor' : h === 'agent' || h === 'mcp' ? 'agent' : 'publish';
+  });
   const router = useRouter();
   const { t } = useLang();
   const { lines, log } = useLog();
@@ -89,9 +96,9 @@ export default function Studio() {
     <div className="studio-g">
       <section className="editor" aria-label="Editor">
         <div className="bar">
+          <button type="button" className="btn btn-1 btn-s" title="Ctrl+Enter" onClick={run} disabled={src === null}><T k="run">Run</T></button>
           <label className="btn btn-2 btn-s file"><input type="file" accept=".s,.asm,.inc,.txt,.bin" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void open(f); }} /><span><T k="openFile">Open .s file</T></span></label>
           <button type="button" className="btn btn-2 btn-s" onClick={starter}><T k="starter">Starter template</T></button>
-          <button type="button" className="btn btn-1 btn-s" title="Ctrl+Enter" onClick={run} disabled={src === null}><T k="run">Run</T></button>
           <button type="button" className="btn btn-2 btn-s" onClick={download} disabled={src === null}><T k="download">Download .bin</T></button>
           <button type="button" className="btn btn-2 btn-s" onClick={toArcade} disabled={src === null}><T k="playArc">Play on the game page</T></button>
         </div>
@@ -103,16 +110,27 @@ export default function Studio() {
               : <div key={i}>{e.file}:{e.line}: {e.msg}</div>)
             : status?.text}
         </div>
-        <AgentLink
-          onTry={(name, rom) => { setCart({ id: 'local', title: name, bytes: rom, hint: LOCAL_HINT, boot: true }); setStatus({ kind: 'ok', text: t(`Running "${name}" from your agent.`, `正在运行 AI 助手发来的「${name}」。`) }); }}
-          onEdit={(code) => { edit(code); ta.current?.scrollIntoView({ block: 'center' }); void assemble(code, true); }}
-        />
-        <PublishForm name={src ? nameOf(src) : ''} build={() => (src === null ? Promise.resolve(null) : assemble(src, false))} />
-        <SponsorForm initial={params.get('sponsor')} />
+        <div className="st-tabs">
+          <div className="tabs" role="tablist" aria-label="Studio">
+            {TABS.map(([k, en, zh]) => <button key={k} type="button" role="tab" aria-selected={tab === k} aria-controls={`st-${k}`} onClick={() => setTab(k)}>{t(en, zh)}</button>)}
+          </div>
+          <div role="tabpanel" id="st-publish" hidden={tab !== 'publish'}>
+            <PublishForm name={src ? nameOf(src) : ''} build={() => (src === null ? Promise.resolve(null) : assemble(src, false))} />
+          </div>
+          <div role="tabpanel" id="st-sponsor" hidden={tab !== 'sponsor'}>
+            <SponsorForm initial={params.get('sponsor')} />
+          </div>
+          <div role="tabpanel" id="st-agent" hidden={tab !== 'agent'}>
+            <AgentLink
+              onTry={(name, rom) => { setCart({ id: 'local', title: name, bytes: rom, hint: LOCAL_HINT, boot: true }); setStatus({ kind: 'ok', text: t(`Running "${name}" from your agent.`, `正在运行 AI 助手发来的「${name}」。`) }); }}
+              onEdit={(code) => { edit(code); ta.current?.scrollIntoView({ block: 'center' }); void assemble(code, true); }}
+            />
+          </div>
+        </div>
       </section>
       <div className="studio-side">
-        {cart ? <GamePlayer cart={cart} log={log} lines={lines} /> : <p className="hint"><T k="stLoading">Loading the chip…</T></p>}
-        <details className="ref" open>
+        {cart ? <GamePlayer cart={cart} log={log} lines={lines} startPrimary={false} /> : <p className="hint"><T k="stLoading">Loading the chip…</T></p>}
+        <details className="ref">
           <summary><T k="memMap">Memory map</T></summary>
           <table><tbody>
             <tr><td>$0900</td><td>cartridge loads and starts here</td></tr>
@@ -126,7 +144,7 @@ export default function Studio() {
           </tbody></table>
           <div className="pal">{PALETTE.map((c, i) => <span key={c} style={{ background: c }} title={`colour ${i}`}>{i}</span>)}</div>
         </details>
-        <p className="fine"><Link href="/games"><T k="studioGames">Every built-in game&apos;s source opens here from its game page.</T></Link></p>
+        <p className="hint"><Link href="/games"><T k="studioGames">Every built-in game&apos;s source opens here from its game page.</T></Link></p>
       </div>
     </div>
   );

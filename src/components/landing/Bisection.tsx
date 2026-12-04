@@ -9,6 +9,8 @@ const steps: [number, number][] = [[0, N]];
 while (steps.at(-1)![1] - steps.at(-1)![0] > 1) { const [lo, hi] = steps.at(-1)!; steps.push([(lo + hi) >> 1, hi]); }
 const R = steps.length - 1;
 const n = (v: number) => v.toLocaleString('en-US');
+/** Rounds drawn as bars: the start, a few anchors and the last, so the chart stays readable. */
+const SHOWN = new Set([0, 1, 5, 10, 15, R]);
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const subscribeMotion = (f: () => void) => { const q = matchMedia(REDUCED); q.addEventListener('change', f); return () => q.removeEventListener('change', f); };
@@ -37,7 +39,7 @@ export function Bisection() {
   return (
     <>
       <ol className="bis" ref={list} aria-hidden="true">
-        {steps.map(([lo, hi], i) => (
+        {steps.map(([lo, hi], i) => SHOWN.has(i) && (
           <li key={i} className={[i <= at && 'on', i === at && 'now'].filter(Boolean).join(' ')} style={{ '--w': `${(Math.log2(hi - lo + 1) / Math.log2(N + 1)) * 100}%` } as CSSProperties}>
             <span className="r">{i ? `R${i}` : ''}</span><span className="row"><i /><b>{n(hi - lo)}</b></span>
           </li>
