@@ -1,6 +1,6 @@
 'use client';
 // One gate-level console: screen, d-pad, Start, 2-player switch, live stats, replay check and the on-chain cycle check.
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Player, type PlayerState, type Run } from '@/lib/client/player';
 import { loadCart, loadChip } from '@/lib/client/assets';
 import { keypad, TWO_PLAYER, twoPlayer, setTwoPlayer, onTwoPlayer } from '@/lib/engine/input';
@@ -9,7 +9,11 @@ import { CHAIN } from '@/lib/site';
 import type { Chip } from '@/lib/engine/tapecpu';
 import type { LogFn, LogLine } from './useLog';
 
-export interface PlayerCart { id: string; title: string; bytes?: Uint8Array; seed?: number; hint: string; two?: string }
+export interface PlayerCart {
+  id: string; title: string; bytes?: Uint8Array; seed?: number; hint: string; two?: string;
+  /** Power on immediately instead of showing the attract demo. */
+  boot?: boolean;
+}
 
 interface Props {
   cart: PlayerCart;
@@ -22,9 +26,11 @@ interface Props {
   onGameOver?(run: Run, player: Player): boolean;
   onPlayer?(p: Player | null): void;
   onDropFile?(f: File): void;
+  /** Embed only: controls placed before the score in the top bar. */
+  top?: ReactNode;
 }
 
-export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile }: Props) {
+export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver, onPlayer, onDropFile, top }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
   const [chip, setChip] = useState<Chip | null>(null);
@@ -76,7 +82,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
     if (!p) return;
     let live = true;
     (cart.bytes ? Promise.resolve(cart.bytes) : loadCart(cart.id))
-      .then((b) => { if (live) p.load(cart.bytes && cart.id === 'local' ? 'local' : cart.id, b, cart.seed); })
+      .then((b) => { if (live) p[cart.boot ? 'boot' : 'load'](cart.bytes && cart.id === 'local' ? 'local' : cart.id, b, cart.seed); })
       .catch((e: Error) => log(`Could not load ${cart.title}: ${e.message}`, 'bad'));
     return () => { live = false; };
   }, [chip, cart, log]);
@@ -110,14 +116,17 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
     open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
   };
 
+  const Root = embed ? 'main' : 'section';
+  const Box = embed ? Fragment : 'div';
   const attract = state.mode !== 'playing' && !state.over;
   const overlay = state.over
     ? <div>Game over, score <b>{overScore}</b><br />{held ? t('Submit your score to the tournament below', '在下方向锦标赛提交分数') : t('Press Space or tap Start to play again', '按空格键或开始键再玩一次')}</div>
     : attract ? <span>{notice ?? (embed ? t('Tap to play', '点击游玩') : t('Press Start or Space to play', '按开始键或空格键开始'))}</span> : null;
 
   return (
-    <section className="player" aria-label="Console">
-      <div className="screen-box">
+    <Root className={embed ? 'emb' : 'player'} aria-label="Console">
+      {embed && <div className="emb-top">{top}<span className="emb-score"><b ref={scoreEl}>0</b> <span className="mode">{state.mode === 'demo' ? t('Demo', '演示') : ''}</span></span></div>}
+      <Box className="screen-box">
         {!embed && <div className="screen-bar"><span className="live" aria-hidden="true" /><b>{cart.title}</b><span className="mode">{state.mode === 'demo' ? t('Demo', '演示') : state.mode === 'playing' ? t('Playing', '游戏中') : ''}</span></div>}
         <div
           className={`screen-wrap${drop ? ' drop' : ''}`}
@@ -138,7 +147,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
           />
           {overlay && <div className={`overlay${attract ? ' attract' : ''}`}>{overlay}</div>}
         </div>
-      </div>
+      </Box>
       <div className="pad">
         <div className="dpad">
           {([['w', 'Up', '▲'], ['a', 'Left', '◀'], ['d', 'Right', '▶'], ['s', 'Down', '▼']] as const).map(([k, label, glyph]) => (
@@ -167,6 +176,6 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
         {lines && <pre className="log" aria-live="polite">{lines.map((l) => <span key={l.id} className={l.level}>{l.msg}{'\n'}</span>)}</pre>}
       </>}
       {embed && <p className="emb-foot">2,978 NAND gates · <span ref={clockEl}>0 kHz</span> · <a href={`/games/${cart.id}`} target="_blank" rel="noopener">Tournaments</a></p>}
-    </section>
+    </Root>
   );
 }

@@ -19,7 +19,7 @@ games/build/%.bin: games/%.s games/console.inc games/console.cfg
 	mkdir -p games/build && ca65 $< -o games/build/$*.o && ld65 -C games/console.cfg games/build/$*.o -o $@
 
 web-assets: netlist/cpu.tape.json $(CARTS)
-	mkdir -p public/assets/games && cp netlist/cpu.tape.json $(CARTS) public/assets/ && cp games/template.s games/console.inc public/assets/games/
+	mkdir -p public/assets/games && cp netlist/cpu.tape.json $(CARTS) public/assets/ && cp games/*.s games/*.inc public/assets/games/
 	cd contracts && $(FORGE) build >/dev/null && node -e "for(const n of ['Tape6502Arcade','Tape6502Cartridges'])require('fs').writeFileSync('../public/assets/'+(n==='Tape6502Arcade'?'arcade':'store')+'.abi.json',JSON.stringify(require('./out/'+n+'.sol/'+n+'.json').abi))"
 
 build/klaus: test/klaus.c build/tape_step.h
