@@ -23,9 +23,11 @@ http.createServer(async (req, res) => {
       const chunks = []; for await (const c of req) chunks.push(c);
       const msg = JSON.parse(Buffer.concat(chunks).toString() || 'null');
       if (![msg].flat().every((m) => m && RPC_OK(m.method))) { res.writeHead(403, { 'content-type': 'application/json' }); return res.end('{"error":"method not allowed"}'); }
-      const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: Buffer.concat(chunks) });
-      res.writeHead(r.status, { 'content-type': 'application/json' });
-      return res.end(Buffer.from(await r.arrayBuffer()));
+      // The public X Layer node rejects batches, so a batch is sent as single calls.
+      const call = async (m) => (await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) })).json();
+      const out = Array.isArray(msg) ? await Promise.all(msg.map(call)) : await call(msg);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify(out));
     }
     if (FORK && req.method === 'POST' && (req.url === '/faucet' || req.url === '/demo/cheat')) {
       const chunks = []; for await (const c of req) chunks.push(c);
