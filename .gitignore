@@ -3,3 +3,6 @@ games/build/
 node_modules/
 hw/6502_functional_test.bin
 .mcp-state*.json
+*.tsbuildinfo
+.next/
+next-env.d.ts
