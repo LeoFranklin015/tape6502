@@ -13,7 +13,8 @@ SUPPLY=${SUPPLY:-10000}          # factory minimum supply cap
 PRICE=${PRICE:-1000}             # minimum mint price in BEM base units (0.00001 BEM)
 : "${PRIVATE_KEY:?set PRIVATE_KEY}"
 ME=$(cast wallet address --private-key "$PRIVATE_KEY")
-send() { cast send --rpc-url "$RPC" --private-key "$PRIVATE_KEY" --json "$@"; }
+GAS_PRICE=${GAS_PRICE:-$(cast gas-price -r "$RPC")}   # legacy price: X Layer's base fee + 1 wei tip, not a 1 gwei default tip
+send() { cast send --rpc-url "$RPC" --private-key "$PRIVATE_KEY" --legacy --gas-price "$GAS_PRICE" --json "$@"; }
 num() { awk '{print $1}'; }
 
 HEX=$(node -e "console.log(require('./'+process.argv[1]).netlist)" "$NET")

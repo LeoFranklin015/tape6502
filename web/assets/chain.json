@@ -1,14 +1,13 @@
 {
   "rpc": "/rpc",
   "chainId": 196,
-  "network": "X Layer mainnet fork (local)",
   "factory": "0x1f09daefa827f02cbb40967cc91b259763760761",
-  "circuits": "0xd47c1a47d809438d66fd472cd2a30392ace4e581",
-  "transistors": "0x32D7B2566D1Ef037621a97bc854D5bCA963e8848",
+  "circuits": "0x7fb561c16e62d0135e366e2a0e38351979af1b0d",
+  "transistors": "0xC828632530BD8dc20E4159FF79A13F2b418F7b9D",
   "circuitId": 1,
-  "arcade": "0xCD8a1C3ba11CF5ECfa6267617243239504a98d90",
-  "tournamentId": 0,
-  "arcadeBlock": 76471724,
-  "store": "0x82e01223d51Eb87e16A03E24687EDF0F294da6f1",
-  "storeBlock": 76471725
+  "arcade": "0x852dd106E3c8e8e64c55F31CB52426cf5863896a",
+  "arcadeBlock": 77618535,
+  "store": "0x547C38A4F6BE450E61632C566E8DBCAc30BA83E6",
+  "storeBlock": 77618541,
+  "tournamentId": 0
 }

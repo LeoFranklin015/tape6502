@@ -6,6 +6,9 @@ import { ethers } from 'ethers';
 
 const env = process.env;
 const provider = new ethers.JsonRpcProvider(env.RPC || 'http://localhost:8545');
+// Legacy gas price (X Layer: base fee + 1 wei); ethers would otherwise add a 1 gwei tip, 50x the fee.
+const gasPrice = BigInt(env.GAS_PRICE || await provider.send('eth_gasPrice', []));
+provider.getFeeData = async () => new ethers.FeeData(gasPrice, null, null);
 const signer = env.PRIVATE_KEY ? new ethers.Wallet(env.PRIVATE_KEY, provider) : await provider.getSigner(0);
 const chainPath = 'web/assets/chain.json';
 const chain = JSON.parse(fs.readFileSync(chainPath));
@@ -16,8 +19,8 @@ fs.writeFileSync('web/assets/store.abi.json', JSON.stringify(storeArt.abi));
 const deploy = async (a, ...args) => (await new ethers.ContractFactory(a.abi, a.bytecode.object, signer).deploy(...args)).waitForDeployment();
 
 // the built-in catalog, as published by the Tape6502 team: [cartridge file, store name, price in OKB, supply (0 = unlimited)]
-const CATALOG = [['fight', 'NAND Fighter', '0.002', 1000], ['stack', 'Gate Stack', '0.001', 0], ['snake', 'NAND Snake', '0', 0],
-  ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash (starter kit)', '0', 0],
+const CATALOG = [['fight', 'NAND Fighter', '0.002', 1000], ['stack', 'Gate Stack', '0.001', 0], ['snake', 'Snake', '0', 0],
+  ['rain', 'Gate Rain', '0', 0], ['template', 'Gem Dash', '0', 0],
   ['breaker', 'Gate Breaker', '0', 0], ['invaders', 'Gate Invaders', '0.001', 0], ['maze', 'Gate Chase', '0.001', 0],
   ['volley', 'Gate Volley', '0', 0], ['tanks', 'Gate Tanks', '0.001', 0],
   ['climber', 'Gate Climber', '0.001', 0], ['four', 'Gate Four', '0', 0], ['reversi', 'Gate Reversi', '0', 0]];
