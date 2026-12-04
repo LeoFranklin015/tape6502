@@ -9,12 +9,12 @@ export type PocketCommand = { type: 'play'; cart?: number } | { type: 'select' }
 export interface PocketFrame { cart: string; demo: boolean; mem: Uint8Array; score: number; over: boolean; cycles: number; nand: number; sig: Uint8Array }
 
 const KHZ = 150, TICK = 33, DEMO_MS = 16000;
-const chipP: Promise<Chip> = fetch('/assets/cpu.tape.json').then((r) => r.json());
+const chip: Chip = await fetch('/assets/cpu.tape.json').then((r) => r.json());
 const roms: Record<string, Uint8Array> = {};
 const rom = async (n: string) => (roms[n] ||= new Uint8Array(await (await fetch(`/assets/${n}.bin`)).arrayBuffer()));
 const seed = () => (Math.random() * 2 ** 32) >>> 0;
 
-let chip: Chip, demoKey: DemoPlayer, m: Console | null = null;
+let demoKey: DemoPlayer, m: Console | null = null;
 let idx = 0, demo = true, startedAt = 0, nextKey = 0, total = 0, overAt = 0;
 
 async function load(i: number, asDemo: boolean) {
@@ -26,14 +26,12 @@ async function load(i: number, asDemo: boolean) {
 }
 
 onmessage = ({ data }: MessageEvent<PocketCommand>) => {
-  if (!chip) return;
   if (data.type === 'play') load(data.cart ?? idx, false).then((c) => c.setKey(32));
   else if (data.type === 'select') load(idx + 1, demo);
   else if (data.type === 'demo') load(idx, true);
   else if (data.type === 'key') m?.queueKey(data.k);
 };
 
-chip = await chipP;
 const base = 2 + chip.nIn;
 await load(0, true);
 setInterval(() => {

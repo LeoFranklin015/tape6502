@@ -1,7 +1,7 @@
 'use client';
 // Recorded dispute from test/arcade-e2e.mjs: Bob claimed 52 for a run whose real score is 2. The contract halves
 // [lo, hi) each round; every midpoint state matched, so the range closes on the last cycle, run on the circuit.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useLang } from '@/lib/client/i18n';
 
 const N = 630785, GAS = 7241431;
@@ -10,12 +10,17 @@ while (steps.at(-1)![1] - steps.at(-1)![0] > 1) { const [lo, hi] = steps.at(-1)!
 const R = steps.length - 1;
 const n = (v: number) => v.toLocaleString('en-US');
 
+const REDUCED = '(prefers-reduced-motion: reduce)';
+const subscribeMotion = (f: () => void) => { const q = matchMedia(REDUCED); q.addEventListener('change', f); return () => q.removeEventListener('change', f); };
+
 export function Bisection() {
-  const [at, setAt] = useState(-1);
+  const [step, setAt] = useState(-1);
+  const still = useSyncExternalStore(subscribeMotion, () => matchMedia(REDUCED).matches, () => false);
+  const at = still ? R : step;
   const list = useRef<HTMLOListElement>(null);
   const { t } = useLang();
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setAt(R); return; }
+    if (still) return;
     let timer = 0;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting && !timer) timer = window.setInterval(() => setAt((a) => (a >= R + 6 ? -1 : a + 1)), 380);
@@ -23,7 +28,7 @@ export function Bisection() {
     }, { threshold: 0.3 });
     io.observe(list.current!);
     return () => { io.disconnect(); clearInterval(timer); };
-  }, []);
+  }, [still]);
   const state = at <= 0
     ? t(`Bob claims 52. Carol replays the run, gets 2, and disputes ${n(N)} cycles.`, `Bob 声明 52 分。Carol 重放得到 2 分，对 ${n(N)} 个周期提出争议。`)
     : at < R

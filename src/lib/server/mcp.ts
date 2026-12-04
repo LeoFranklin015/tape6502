@@ -65,11 +65,11 @@ async function redis(...cmd: string[]): Promise<string | null> {
   if (j.error) throw new Error(`draft store: ${j.error}`);
   return j.result ?? null;
 }
-const useRedis = () => !!process.env.UPSTASH_REDIS_REST_URL;
+const hasRedis = () => !!process.env.UPSTASH_REDIS_REST_URL;
 const getDrafts = async (address: string): Promise<Draft[]> =>
-  useRedis() ? (JSON.parse((await redis('GET', `tape6502:drafts:${address}`)) || '[]') as Draft[]) : boot().state.drafts[address] || [];
+  hasRedis() ? (JSON.parse((await redis('GET', `tape6502:drafts:${address}`)) || '[]') as Draft[]) : boot().state.drafts[address] || [];
 const setDrafts = async (address: string, list: Draft[]) => {
-  if (useRedis()) await redis('SET', `tape6502:drafts:${address}`, JSON.stringify(list));
+  if (hasRedis()) await redis('SET', `tape6502:drafts:${address}`, JSON.stringify(list));
   else { boot().state.drafts[address] = list; save(); }
 };
 
