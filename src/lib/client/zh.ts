@@ -19,7 +19,7 @@ export const ZH: Record<string, string> = {
   s1: '门级 6502 上的 13 款原创卡带', s2: '带保证金的分数声明，以及在 TapeOut 电路上裁定的单周期争议', s3: '85/15 分成的卡带商店', s4: 'Studio 和 X 帖子嵌入播放器',
   n1: 'X Layer 主网上的流片与合约', n2: '经过核验的高分赛季', n3: '托管到 DeWEB',
   built: '基于 TapeOut 与 X Layer 构建', fArcade: '街机', fStudio: 'Studio', fEmbed: 'X 帖子嵌入播放器',
-  navArcade: '街机', navStudio: 'Studio', demo: '演示', pressStart: '按开始键或空格键开始', start: '开始', aScore: '分数', aClock: '时钟', twoPlayers: '1–2 名玩家',
+  navArcade: '街机', navStudio: 'Studio', navStore: '商店', openTour: '查看锦标赛', onChain: '链上合约', allGames: '全部游戏', liveH: '已在 X Layer 主网上线', l1: '6502 已流片为 TapeOut 电路 #1', l2: '13 款卡带已上架链上商店', l3: '锦标赛 #0 开放中，带保证金的分数声明与单周期争议', l4: 'Studio、AI 连接器与 X 帖子嵌入播放器', procAddr: '处理器合约', tapeTx: '流片交易', demo: '演示', pressStart: '按开始键或空格键开始', start: '开始', aScore: '分数', aClock: '时钟', twoPlayers: '1–2 名玩家',
   arcLine: '在门级 6502 上玩 13 款卡带中的任意一款。锦标赛的运行可以在 X Layer 上重放和核验。',
   share: '在 X 上分享分数', verify: '重放并核验本次运行', chainCheck: '在 X Layer 上核验这个周期', loadBin: '载入 .bin 或 .s 文件',
   aTour: '锦标赛', aPrize: '奖池', aEnds: '剩余时间', aStore: '卡带商店', aStoreLine: '运行在 X Layer 上。开发者获得每笔销售的 85%。',

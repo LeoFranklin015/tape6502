@@ -33,7 +33,7 @@ const shell = `
 
 export interface Pocket { play(name: string): void; readonly cart: string; destroy(): void }
 
-export function mountPocket(root: HTMLElement, { onFrame }: { onFrame?: (f: PocketFrame) => void } = {}): Pocket {
+export function mountPocket(root: HTMLElement, { onFrame, onMode }: { onFrame?: (f: PocketFrame) => void; onMode?: (playing: boolean) => void } = {}): Pocket {
   if (!root.querySelector('.pk-body')) root.insertAdjacentHTML('beforeend', shell);
   const q = <E extends Element = HTMLElement>(s: string) => root.querySelector(s) as E;
   const g = q<HTMLCanvasElement>('[data-screen] canvas').getContext('2d')!;
@@ -52,7 +52,7 @@ export function mountPocket(root: HTMLElement, { onFrame }: { onFrame?: (f: Pock
   poster.src = '/assets/thumbs/fight.png';
   const w = new Worker(new URL('../../workers/pocket.worker.ts', import.meta.url), { type: 'module' });
   const send = (msg: PocketCommand) => w.postMessage(msg);
-  const setMode = (p: boolean) => { playing = p; root.classList.toggle('is-playing', p); q('[data-mode]').textContent = p ? 'Live' : 'Demo'; q('[data-hint]').hidden = p; };
+  const setMode = (p: boolean) => { playing = p; root.classList.toggle('is-playing', p); onMode?.(p); q('[data-mode]').textContent = p ? 'Live' : 'Demo'; q('[data-hint]').hidden = p; };
   const start = () => { send({ type: 'play' }); setMode(true); };
   const press = (k: string) => { if (!playing) return start(); send({ type: 'key', k: k.charCodeAt(0) }); };
 

@@ -23,7 +23,7 @@
 .pk-title{flex:1;color:#ece6d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-mode{color:#c9a227}
 .pk-screen{all:unset;position:relative;display:block;cursor:pointer;line-height:0}
-.pk-screen canvas{width:100%;aspect-ratio:1;display:block;background:#07041f url(../assets/thumbs/fight.png) center/cover;image-rendering:auto;border-radius:3px}
+.pk-screen canvas{width:100%;aspect-ratio:1;display:block;background:#07041f url(/assets/thumbs/fight.png) center/cover;image-rendering:auto;border-radius:3px}
 .pk-screen:focus-visible{outline:2px solid #2fb3a6;outline-offset:3px}
 .pk-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0d0b10;background:#c9a227;padding:6px 9px;white-space:nowrap}
 .pk-brand{font:400 .69rem/1 "Michroma",sans-serif;letter-spacing:.22em;color:#8a8194;margin-top:10px}.pk-brand b{font-weight:400;color:#c9a227}
@@ -52,3 +52,4 @@
 @media (prefers-reduced-motion:reduce){.pk.is-landing .pk-body,.pk.is-landing .pk-shadow{animation:none}.pk-hint{animation:none}.pk-body{transition:none}}
 .pk-hint{bottom:-24px}
 .pk:not(.is-playing) .pk-brand{visibility:hidden}
+.pk-root{display:contents}
