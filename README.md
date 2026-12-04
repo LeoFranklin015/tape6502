@@ -67,5 +67,9 @@ tools/fork-demo.sh                              # console (:8080) with demo wall
 
 Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
 
+## Hosting
+
+`node web/server.mjs` serves the site, proxies `/rpc` to `RPC_URL` (X Layer by default) and hosts the AI connector at `/mcp`. `render.yaml` deploys it on Render's free plan. MCP links are derived from the wallet address and `MCP_SECRET`, so they need no storage; set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep queued drafts across restarts (otherwise they live in `MCP_STATE`, a local file).
+
 ## Sharing and embeds
 `web/embed.html` is a compact player (`?cart=fight|snake|rain|stack`) sized for a 480x560 iframe. `index.html` is the landing page, `play.html` the full console. Both carry Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.

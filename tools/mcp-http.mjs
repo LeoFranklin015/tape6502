@@ -4,7 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { ethers } from 'ethers';
 import { Console } from '../web/src/console.js';
 import { assemble } from '../web/src/asm.js';
@@ -24,6 +24,29 @@ export const linkMessage = (address, time) => `Tape6502 Studio: create my MCP li
 let state = { keys: {}, drafts: {} };
 try { state = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
 const save = () => fs.writeFileSync(STATE, JSON.stringify(state));
+
+// Links are derived, not stored: <wallet address><HMAC tag>, so they survive restarts on a host with no disk.
+const SECRET = process.env.MCP_SECRET || state.secret || (state.secret = randomBytes(32).toString('hex'), save(), state.secret);
+const tag = (address) => createHmac('sha256', SECRET).update(address.toLowerCase()).digest('hex').slice(0, 24);
+const keyOf = (address) => address.slice(2).toLowerCase() + tag(address);
+function addressOf(key) {
+  if (/^[0-9a-f]{64}$/.test(key)) {
+    const address = '0x' + key.slice(0, 40);
+    return timingSafeEqual(Buffer.from(key.slice(40)), Buffer.from(tag(address))) ? ethers.getAddress(address) : null;
+  }
+  return (/^[0-9a-f]{40}$/.test(key) && state.keys?.[key]) || null; // links issued before derivation
+}
+
+// Drafts go to Upstash Redis when configured (UPSTASH_REDIS_REST_URL/TOKEN), else the local state file.
+const REDIS = process.env.UPSTASH_REDIS_REST_URL, REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+async function redis(...cmd) {
+  const r = await fetch(REDIS, { method: 'POST', headers: { authorization: `Bearer ${REDIS_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
+  const j = await r.json();
+  if (j.error) throw new Error(`draft store: ${j.error}`);
+  return j.result;
+}
+const getDrafts = async (address) => (REDIS ? JSON.parse((await redis('GET', `tape6502:drafts:${address}`)) || '[]') : state.drafts[address] || []);
+const setDrafts = async (address, list) => { if (REDIS) await redis('SET', `tape6502:drafts:${address}`, JSON.stringify(list)); else { state.drafts[address] = list; save(); } };
 
 function load(source) {
   if (typeof source !== 'string' || !source.trim()) throw new Error('pass `source`: the cartridge as 6502 assembly');
@@ -68,17 +91,17 @@ function run(a) {
   ].join('\n') }, { type: 'image', data: png(m.mem), mimeType: 'image/png' }] };
 }
 
-function publish(a, { address, base }) {
+async function publish(a, { address, base }) {
   const r = load(a.source);
   if (r.errors.length) return text(errText(r.errors), true);
   const name = String(a.name || '').trim().slice(0, 40);
   if (!name) return text('pass `name`, the title shown in the store', true);
   const price = Math.max(0, +a.price_okb || 0), supply = Math.max(0, Math.min(Math.floor(+a.supply || 0), 0xffffffff));
-  const list = (state.drafts[address] ||= []);
+  const list = await getDrafts(address);
   if (list.length >= MAX_DRAFTS) list.shift();
   const rom = Buffer.from(r.bytes);
   list.push({ id: randomBytes(4).toString('hex'), name, price: String(price), supply, size: rom.length, sha256: createHash('sha256').update(rom).digest('hex'), rom: rom.toString('hex'), source: a.source, created: Date.now() });
-  save();
+  await setDrafts(address, list);
   return text([
     `Sent "${name}" (${rom.length} bytes, ${price ? `${price} OKB` : 'free'}, ${supply ? `${supply} copies` : 'unlimited copies'}) to the Studio of ${address.slice(0, 6)}…${address.slice(-4)}.`,
     `It is not on sale yet. The developer opens ${base}/studio.html, checks it under "Waiting for your signature" and presses Publish; their wallet signs the listing.`,
@@ -94,7 +117,7 @@ const TOOLS = [
   { name: 'publish_cartridge', description: "Send a finished cartridge to the developer's Tape6502 Studio for listing in the on-chain store. Nothing is listed until the developer reviews it and signs with their own wallet. Test it with run_cartridge first.", inputSchema: { type: 'object', properties: { source: STR, name: { type: 'string', description: 'Store title, up to 40 characters.' }, price_okb: { type: 'number', description: 'Price in OKB, 0 for free.' }, supply: { type: 'integer', description: 'Number of copies, 0 for unlimited.' } }, required: ['source', 'name'] }, run: publish },
 ];
 
-function rpc(msg, ctx) {
+async function rpc(msg, ctx) {
   const { id, method, params = {} } = msg || {};
   if (id === undefined || id === null) return null;
   const ok = (result) => ({ jsonrpc: '2.0', id, result }), err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
@@ -105,7 +128,7 @@ function rpc(msg, ctx) {
     if (method === 'tools/call') {
       const tool = TOOLS.find((t) => t.name === params.name);
       if (!tool) return err(-32602, `unknown tool ${params.name}`);
-      try { return ok(tool.run(params.arguments || {}, ctx)); } catch (e) { return ok(text(String(e.message || e), true)); }
+      try { return ok(await tool.run(params.arguments || {}, ctx)); } catch (e) { return ok(text(String(e.message || e), true)); }
     }
     return err(-32601, `method not found: ${method}`);
   } catch (e) { return err(-32603, String(e.message || e)); }
@@ -118,7 +141,6 @@ async function body(req) {
   for await (const c of req) { n += c.length; if (n > MAX_BODY) throw Object.assign(new Error('request too large'), { status: 413 }); chunks.push(c); }
   return JSON.parse(Buffer.concat(chunks).toString() || 'null');
 }
-const addressOf = (key) => (/^[0-9a-f]{40}$/.test(key) && state.keys[key]) || null;
 const publicDraft = ({ source: _s, ...d }) => d;
 
 // Handles /mcp/*; returns false for any other path.
@@ -132,8 +154,7 @@ export async function mcpRoute(req, res, base) {
       if (!ethers.isAddress(address) || Math.abs(Date.now() - +time) > 10 * 60_000) return json(res, 400, { error: 'stale or malformed request' }), true;
       if (ethers.verifyMessage(linkMessage(address, time), signature).toLowerCase() !== address.toLowerCase()) return json(res, 403, { error: 'signature does not match the wallet' }), true;
       const who = ethers.getAddress(address);
-      let key = Object.keys(state.keys).find((k) => state.keys[k] === who);
-      if (!key) { key = randomBytes(20).toString('hex'); state.keys[key] = who; save(); }
+      const key = keyOf(who);
       return json(res, 200, { key, address: who, url: `${base}/mcp/u/${key}` }), true;
     }
     const address = addressOf(p[2]);
@@ -145,15 +166,15 @@ export async function mcpRoute(req, res, base) {
       let msg;
       try { msg = await body(req); } catch (e) { if (e.status) throw e; return json(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }), true; }
       const ctx = { address, base };
-      const out = Array.isArray(msg) ? msg.map((m) => rpc(m, ctx)).filter(Boolean) : rpc(msg, ctx);
+      const out = Array.isArray(msg) ? (await Promise.all(msg.map((m) => rpc(m, ctx)))).filter(Boolean) : await rpc(msg, ctx);
       if (!out || (Array.isArray(out) && !out.length)) { res.writeHead(202, CORS); res.end(); return true; }
       return json(res, 200, out), true;
     }
     if (p[1] === 'drafts' && address) {
-      const list = state.drafts[address] || [];
+      const list = await getDrafts(address);
       if (req.method === 'GET' && p.length === 3) return json(res, 200, { address, drafts: list.map(publicDraft) }), true;
       if (req.method === 'GET' && p.length === 4) { const d = list.find((x) => x.id === p[3]); return json(res, d ? 200 : 404, d || {}), true; }
-      if (req.method === 'DELETE' && p.length === 4) { state.drafts[address] = list.filter((x) => x.id !== p[3]); save(); return json(res, 200, {}), true; }
+      if (req.method === 'DELETE' && p.length === 4) { await setDrafts(address, list.filter((x) => x.id !== p[3])); return json(res, 200, {}), true; }
     }
     return json(res, 404, { error: 'not found' }), true;
   } catch (e) { return json(res, e.status || 500, { error: String(e.message || e) }), true; }

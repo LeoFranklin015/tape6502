@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tape6502
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node web/server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: RPC_URL
+        value: https://rpc.xlayer.tech
+      - key: MCP_SECRET
+        generateValue: true
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

@@ -1,14 +1,25 @@
 // The hosted MCP server: a wallet signature creates a personal link, the MCP tools run cartridges on the
 // gate-level chip, and publish_cartridge only queues a draft that the wallet owner must sign in the Studio.
 import { spawn } from 'child_process';
+import http from 'http';
 import fs from 'fs';
 import { ethers } from 'ethers';
 import { assemble } from '../web/src/asm.js';
 
 const PORT = 8097, base = `http://localhost:${PORT}`, STATE = '/tmp/tape6502-mcp-test.json';
 fs.rmSync(STATE, { force: true });
-const srv = spawn('node', ['web/server.mjs'], { env: { ...process.env, PORT, MCP_STATE: STATE, RPC_URL: 'http://127.0.0.1:9' }, stdio: ['ignore', 'pipe', 'inherit'] });
-await new Promise((r) => srv.stdout.once('data', r));
+// A stand-in for Upstash's REST API (POST a command array), so drafts outlive the server and its disk.
+const kv = new Map();
+const redis = http.createServer(async (req, res) => {
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const [cmd, key, val] = JSON.parse(Buffer.concat(chunks).toString());
+  if (req.headers.authorization !== 'Bearer test-token') return res.end(JSON.stringify({ error: 'unauthorized' }));
+  if (cmd === 'SET') kv.set(key, val);
+  res.end(JSON.stringify({ result: cmd === 'GET' ? kv.get(key) ?? null : 'OK' }));
+}).listen(8098);
+const env = { ...process.env, PORT, MCP_STATE: STATE, RPC_URL: 'http://127.0.0.1:9', MCP_SECRET: 'test-secret', UPSTASH_REDIS_REST_URL: 'http://127.0.0.1:8098', UPSTASH_REDIS_REST_TOKEN: 'test-token' };
+const start = async () => { const s = spawn('node', ['web/server.mjs'], { env, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((r) => s.stdout.once('data', r)); return s; };
+let srv = await start();
 let fail = 0, id = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) fail++; };
 const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify(body) });
@@ -24,6 +35,7 @@ const path = new URL(link.url).pathname;
 const call = async (method, params) => (await (await post(path, { jsonrpc: '2.0', id: ++id, method, params })).json());
 const tool = async (name, args) => (await call('tools/call', { name, arguments: args })).result;
 
+check((await post('/mcp/u/' + link.key.slice(0, 40) + '0'.repeat(24), { jsonrpc: '2.0', id: 1, method: 'ping' })).status === 404, 'a link with a forged tag is 404');
 check((await post('/mcp/u/' + '0'.repeat(40), { jsonrpc: '2.0', id: 1, method: 'ping' })).status === 404, 'unknown link is 404');
 check((await fetch(link.url)).status === 405, 'GET (no SSE stream) is 405');
 const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
@@ -49,6 +61,8 @@ check(!p.isError && /not on sale yet/.test(p.content[0].text), 'publish_cartridg
 const { drafts } = await (await fetch(`${base}/mcp/drafts/${link.key}`)).json();
 const want = Buffer.from(assemble(min, { include: (f) => (f === 'console.inc' ? fs.readFileSync('games/console.inc', 'utf8') : null) }).bytes).toString('hex');
 check(drafts.length === 1 && drafts[0].name === 'Dot Run' && drafts[0].price === '0.001' && drafts[0].supply === 50 && drafts[0].rom === want && !('source' in drafts[0]), 'draft holds the exact ROM, price and supply');
+srv.kill(); fs.rmSync(STATE, { force: true }); srv = await start();
+check((await call('ping', {})).result && (await (await fetch(`${base}/mcp/drafts/${link.key}`)).json()).drafts.length === 1, 'link and draft survive a restart with the disk wiped');
 const one = await (await fetch(`${base}/mcp/drafts/${link.key}/${drafts[0].id}`)).json();
 check(one.source === min, 'draft keeps the source for editing in the Studio');
 await fetch(`${base}/mcp/drafts/${link.key}/${drafts[0].id}`, { method: 'DELETE' });
@@ -58,6 +72,6 @@ check((await post('/rpc', { jsonrpc: '2.0', id: 1, method: 'anvil_setBalance', p
 check((await post('/rpc', [{ jsonrpc: '2.0', id: 1, method: 'eth_chainId' }, { jsonrpc: '2.0', id: 2, method: 'eth_sendTransaction', params: [{}] }])).status === 403, 'public /rpc refuses eth_sendTransaction, also in a batch');
 check((await post('/rpc', { jsonrpc: '2.0', id: 1, method: 'eth_chainId' })).status !== 403, 'public /rpc passes eth_ reads');
 
-srv.kill(); fs.rmSync(STATE, { force: true });
+srv.kill(); redis.close(); fs.rmSync(STATE, { force: true });
 console.log(fail ? `${fail} FAILED` : 'mcp: all passed');
 process.exit(fail ? 1 : 0);
