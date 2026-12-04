@@ -1,4 +1,4 @@
-import { readJson } from '@/lib/server/mcp';
+import { readJson } from '@/lib/server/http';
 import { relay } from '@/lib/server/rpc';
 
 export async function POST(req: Request) {

@@ -9,10 +9,13 @@ import { ethers } from 'ethers';
 import { Console, type KeyEvent } from '../engine/console.ts';
 import { assemble, type AsmMessage, type AsmResult } from '../engine/asm.ts';
 import type { Chip } from '../engine/tapecpu.ts';
+import { HttpError, readJson } from './http.ts';
+
+export { readJson };
 
 const ROOT = process.cwd();
-const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const VERSION = '1.1.0', MAX_CYCLES = 10_000_000, MAX_DRAFTS = 20, MAX_BODY = 512 * 1024;
+const read = (p: string) => fs.readFileSync(path.join(/* turbopackIgnore: true */ ROOT, p), 'utf8');
+const VERSION = '1.1.0', MAX_CYCLES = 10_000_000, MAX_DRAFTS = 20;
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const PALETTE = ['000000', 'ffffff', 'e04848', '70e0e0', 'c040c0', '40b040', '3030c0', 'e0e040', 'd08030', '805000', 'ff7070', '505050', '808080', '9cff8c', '7070ff', 'b0b0b0'];
 const KEYS: Record<string, string> = { up: 'w', left: 'a', down: 's', right: 'd', fire: ' ', space: ' ', p2up: 'i', p2left: 'j', p2down: 'k', p2right: 'l', p2fire: 'o', p2b: 'p' };
@@ -26,9 +29,9 @@ interface State { keys: Record<string, string>; drafts: Record<string, Draft[]>;
 let env: { chip: Chip; INC: string; SKILL: string; STARTER: string; STATE: string; state: State; SECRET: string } | null = null;
 function boot() {
   if (env) return env;
-  const STATE = process.env.MCP_STATE || path.join(ROOT, '.mcp-state.json');
+  const STATE = process.env.MCP_STATE || path.join(/* turbopackIgnore: true */ ROOT, '.mcp-state.json');
   let state: State = { keys: {}, drafts: {} };
-  try { state = JSON.parse(fs.readFileSync(STATE, 'utf8')) as State; } catch { /* first run */ }
+  try { state = JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ STATE, 'utf8')) as State; } catch { /* first run */ }
   state.keys ??= {};
   state.drafts ??= {};
   env = {
@@ -175,21 +178,6 @@ async function rpc(msg: RpcMsg | null, ctx: Ctx) {
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, accept, authorization, mcp-session-id, mcp-protocol-version', 'access-control-expose-headers': 'mcp-session-id' };
 const json = (status: number, body?: unknown) => new Response(body === undefined ? '' : JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 const empty = (status: number, headers: Record<string, string> = {}) => new Response(null, { status, headers: { ...CORS, ...headers } });
-
-class HttpError extends Error { constructor(readonly status: number, message: string) { super(message); } }
-
-/** Read a JSON body, refusing anything over MAX_BODY without buffering it. */
-export async function readJson(req: Request, limit = MAX_BODY): Promise<unknown> {
-  if (Number(req.headers.get('content-length') || 0) > limit) throw new HttpError(413, 'request too large');
-  const chunks: Uint8Array[] = [];
-  let n = 0;
-  if (req.body) for await (const c of req.body as unknown as AsyncIterable<Uint8Array>) {
-    n += c.length;
-    if (n > limit) throw new HttpError(413, 'request too large');
-    chunks.push(c);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString() || 'null');
-}
 
 const publicDraft = (d: Draft) => { const { source: _source, ...rest } = d; void _source; return rest; };
 
