@@ -63,6 +63,13 @@ export class Player {
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
 
+  /** Loads and powers on straight away, with no attract demo (the Studio preview). */
+  boot(id: string, bytes: Uint8Array, s: number = seed()): void {
+    this.load(id, bytes, s);
+    this.demo = null; this.running = true; this.lastTick = performance.now();
+    this.emit();
+  }
+
   get playing(): boolean { return this.running; }
   get started(): boolean { return this.machine.cycle > 0; }
   get over(): boolean { return this.ended; }

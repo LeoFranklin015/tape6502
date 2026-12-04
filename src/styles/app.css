@@ -121,7 +121,7 @@ select,input{height:40px;padding:0 12px;font-size:var(--t1)}
 .pal span{aspect-ratio:1;display:grid;place-items:center;font:500 11px/1 var(--mono);color:#fff;mix-blend-mode:normal;border:1px solid var(--line);border-radius:3px;text-shadow:0 0 2px #000}
 
 /* embed player for X posts: fills the card frame */
-body.embed{min-height:100vh;display:flex}
+body:has(> .emb){min-height:100vh;display:flex;flex-direction:column}
 .emb{flex:1;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s1);max-width:560px;margin:0 auto;width:100%;min-height:100vh}
 .emb-top{display:flex;align-items:center;gap:var(--s1)}
 .emb-top .mark{font-weight:700;font-size:var(--t2);text-decoration:none}
@@ -179,3 +179,8 @@ kbd{display:inline-block;min-width:1.6em;padding:1px 5px;margin:0 2px 2px 0;bord
 .tlist .open{color:var(--accent)}
 .tlist a{color:inherit}
 .steps{margin:var(--s2) 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:var(--s1);color:var(--text2)}
+.studio-side{display:flex;flex-direction:column;gap:var(--s4);position:sticky;top:88px;min-width:0}
+.asm-status .err{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.asm-status .err:hover{text-decoration:underline}
+.agent .ok{color:var(--text)}
+@media (max-width:900px){.studio-side{position:static}}
