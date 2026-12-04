@@ -15,8 +15,8 @@ import type { Player, Run } from '@/lib/client/player';
 
 interface Props {
   base: PlayerCart;
-  /** Fixed tournaments to show, or 'auto' for every tournament running this game's store cartridge. */
-  tids: number[] | 'auto';
+  /** Which tournaments to show: fixed ids, those on one store cartridge, or 'auto' for every one running this game. */
+  tids: number[] | { store: number } | 'auto';
   /** Extra side content (controls, facts). */
   children?: ReactNode;
   allowFiles?: boolean;
@@ -38,9 +38,10 @@ export function GameStation({ base, tids, children, allowFiles }: Props) {
     const names = new Map(carts.map((c) => [c.id, c.name]));
     return all
       .map((x) => ({ ...x, game: x.storeCart === null ? 'uploaded cartridge' : names.get(x.storeCart) ?? `store cartridge #${x.storeCart}` }))
-      .filter((x) => (tids === 'auto' ? x.game === base.title : tids.includes(x.id)));
+      .filter((x) => (tids === 'auto' ? x.game === base.title : Array.isArray(tids) ? tids.includes(x.id) : x.storeCart === tids.store));
   }, [chain, tids, base.title]);
   const { data: tours } = usePoll(chain ? listTournaments : null, 15000, [listTournaments]);
+  const sponsorHref = Array.isArray(tids) ? '/studio#sponsor' : `/studio?sponsor=${typeof tids === 'object' ? tids.store : base.id}#sponsor`;
   const shown = tours?.find((x) => x.id === sel) ?? tours?.find((x) => !x.finalized) ?? tours?.[0];
 
   const onEntry = useCallback((e: Entry) => {
@@ -74,14 +75,14 @@ export function GameStation({ base, tids, children, allowFiles }: Props) {
         <div>
           <h2 className="h3"><T k="aTour">Tournaments</T></h2>
           {!chain || !tours ? <p className="hint">{t('Loading tournaments from X Layer…', '正在从 X Layer 读取锦标赛…')}</p>
-            : !shown ? <p className="hint">{t(`No tournament runs ${TITLES[base.id] ?? 'this game'} yet.`, '这款游戏暂时没有锦标赛。')} <Link href="/studio#sponsor">{t('Sponsor one', '赞助一场')}</Link></p>
+            : !shown ? <p className="hint">{t(`No tournament runs ${TITLES[base.id] ?? 'this game'} yet.`, '这款游戏暂时没有锦标赛。')} <Link href={sponsorHref}>{t('Sponsor one', '赞助一场')}</Link></p>
             : <>
               {tours.length > 1 && (
                 <select className="tsel" aria-label="Tournament" value={shown.id} disabled={!!entry} onChange={(e) => setSel(Number(e.target.value))}>
                   {tours.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name}</option>)}
                 </select>
               )}
-              <TournamentPanel key={shown.id} arcade={chain.arcade} tid={shown.id} game={shown.game} log={log} run={run} onEntry={onEntry} onDone={onDone} link={tids === 'auto'} />
+              <TournamentPanel key={shown.id} arcade={chain.arcade} tid={shown.id} game={shown.game} log={log} run={run} onEntry={onEntry} onDone={onDone} link={!Array.isArray(tids)} />
             </>}
         </div>
       </section>
