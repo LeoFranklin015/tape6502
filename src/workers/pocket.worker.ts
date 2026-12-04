@@ -51,5 +51,5 @@ setInterval(() => {
   if (demo && (performance.now() - startedAt > DEMO_MS || (overAt && performance.now() - overAt > 2500))) { load(idx + 1, true); return; }
   const sig = m.cpu.r.slice(base);
   const frame: PocketFrame = { cart: ORDER[idx], demo, mem: m.mem.slice(0x200, 0x650), score: m.score, over: m.gameOver, cycles: total, nand: chip.nand, sig };
-  postMessage(frame, [sig.buffer]);
+  (self as unknown as Worker).postMessage(frame, [sig.buffer]);
 }, TICK);

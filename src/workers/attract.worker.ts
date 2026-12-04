@@ -23,5 +23,5 @@ setInterval(() => {
   if (m.gameOver) { overAt ||= total; if (total - overAt > KHZ * 2500) { m = new Console(chip, cart, seed()); m.setKey(32); overAt = 0; nextKey = 0; } }
   const sig = m.cpu.r.slice(base);
   const frame: AttractFrame = { vdp: m.mem.slice(0x600, 0x610), score: m.score, over: m.gameOver, cycles: total, nand: chip.nand, sig };
-  postMessage(frame, [sig.buffer]);
+  (self as unknown as Worker).postMessage(frame, [sig.buffer]);
 }, TICK);
