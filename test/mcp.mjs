@@ -4,7 +4,7 @@ import { spawn } from 'child_process';
 import http from 'http';
 import fs from 'fs';
 import { ethers } from 'ethers';
-import { assemble } from '../web/src/asm.js';
+import { assemble } from '../src/lib/engine/asm.ts';
 
 const PORT = 8097, base = `http://localhost:${PORT}`, STATE = '/tmp/tape6502-mcp-test.json';
 fs.rmSync(STATE, { force: true });
@@ -18,7 +18,12 @@ const redis = http.createServer(async (req, res) => {
   res.end(JSON.stringify({ result: cmd === 'GET' ? kv.get(key) ?? null : 'OK' }));
 }).listen(8098);
 const env = { ...process.env, PORT, MCP_STATE: STATE, RPC_URL: 'http://127.0.0.1:9', MCP_SECRET: 'test-secret', UPSTASH_REDIS_REST_URL: 'http://127.0.0.1:8098', UPSTASH_REDIS_REST_TOKEN: 'test-token' };
-const start = async () => { const s = spawn('node', ['web/server.mjs'], { env, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((r) => s.stdout.once('data', r)); return s; };
+// Runs against the production build (`npm run build` first), the same `next start` Render runs.
+const start = async () => {
+  const s = spawn('node_modules/.bin/next', ['start', '-p', String(PORT)], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  for (let k = 0; k < 100; k++) { try { await fetch(base + '/rpc', { method: 'OPTIONS' }); return s; } catch { await new Promise((r) => setTimeout(r, 200)); } }
+  throw new Error('next start did not come up');
+};
 let srv = await start();
 let fail = 0, id = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) fail++; };

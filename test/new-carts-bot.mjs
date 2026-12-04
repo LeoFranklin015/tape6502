@@ -1,7 +1,7 @@
 // Brick breaker, space shooter, maze chase, paddle duel and tank duel: a simple bot plays each until game over, then Space restarts it.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
-import { assemble } from '../web/src/asm.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { assemble } from '../src/lib/engine/asm.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const build = (n) => { const r = assemble(fs.readFileSync(`games/${n}.s`, 'utf8'), { include: (f) => fs.readFileSync(`games/${f}`, 'utf8') }); if (r.errors.length) throw new Error(JSON.stringify(r.errors)); return r.bytes; };
 const bots = {

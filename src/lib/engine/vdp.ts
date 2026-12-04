@@ -2,6 +2,8 @@
 // It only reads memory, so scores and on-chain verification depend on the CPU alone.
 export const VDP = { MODE: 0x600, SCENE: 0x601, TEXT: 0x602, ROUND: 0x603, HP: 0x604, SPR: 0x608 };
 export const SIZE = 256;
+type G = CanvasRenderingContext2D;
+type Pt = [number, number];
 const UNIT = 8, FLOOR = 232, HPMAX = 12;
 
 const FIGHTERS = [
@@ -10,8 +12,10 @@ const FIGHTERS = [
 ];
 
 // joints in a right-facing frame, y up from the feet: hip, neck, head, lead elbow/hand, rear elbow/hand, lead knee/foot, rear knee/foot
-const P = (hip, neck, head, eL, hL, eR, hR, kL, fL, kR, fR) => ({ hip, neck, head, eL, hL, eR, hR, kL, fL, kR, fR });
-const POSES = {
+type Joint = 'hip' | 'neck' | 'head' | 'eL' | 'hL' | 'eR' | 'hR' | 'kL' | 'fL' | 'kR' | 'fR';
+type Pose = Record<Joint, Pt>;
+const P = (hip: Pt, neck: Pt, head: Pt, eL: Pt, hL: Pt, eR: Pt, hR: Pt, kL: Pt, fL: Pt, kR: Pt, fR: Pt): Pose => ({ hip, neck, head, eL, hL, eR, hR, kL, fL, kR, fR });
+const POSES: Record<string, Pose> = {
   stand: P([0, 50], [4, 86], [6, 98], [17, 72], [24, 86], [-3, 70], [10, 80], [12, 26], [17, 0], [-8, 26], [-15, 0]),
   walkA: P([0, 50], [5, 86], [7, 98], [17, 72], [24, 86], [-3, 70], [10, 80], [16, 26], [24, 0], [-4, 26], [-6, 0]),
   walkB: P([0, 50], [5, 86], [7, 98], [17, 72], [24, 86], [-3, 70], [10, 80], [6, 26], [5, 0], [-12, 26], [-22, 0]),
@@ -25,15 +29,19 @@ const POSES = {
   jump: P([0, 50], [4, 86], [6, 98], [17, 74], [24, 88], [-3, 72], [10, 82], [16, 40], [6, 22], [-2, 38], [-14, 24]),
 };
 
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const lerpPose = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], t)]));
+const mix = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const lerpPose = (a: Pose, b: Pose, t: number): Pose => Object.fromEntries((Object.keys(a) as Joint[]).map((k) => [k, mix(a[k], b[k], t)])) as Pose;
 
-function seeded(n) { let s = n >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function seeded(n: number): () => number { let s = n >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-let bg = null;
-function background() {
+function canvas2d(): [HTMLCanvasElement, G] {
   const c = document.createElement('canvas'); c.width = c.height = SIZE;
-  const g = c.getContext('2d'), r = seeded(6502);
+  return [c, c.getContext('2d')!];
+}
+
+let bg: HTMLCanvasElement | null = null;
+function background(): HTMLCanvasElement {
+  const [c, g] = canvas2d(), r = seeded(6502);
   let gr = g.createLinearGradient(0, 0, 0, 200);
   gr.addColorStop(0, '#07041f'); gr.addColorStop(0.55, '#2a0c4e'); gr.addColorStop(1, '#b8326a');
   g.fillStyle = gr; g.fillRect(0, 0, SIZE, 200);
@@ -47,7 +55,7 @@ function background() {
   g.beginPath(); g.arc(mx + 14, my, 3, 0, 7); g.stroke();
   g.beginPath(); g.moveTo(mx - 22, my - 6); g.lineTo(mx - 12, my - 6); g.moveTo(mx - 22, my + 6); g.lineTo(mx - 12, my + 6); g.moveTo(mx + 17, my); g.lineTo(mx + 24, my); g.stroke();
   // skylines
-  const city = (base, hmin, hmax, col, win) => {
+  const city = (base: number, hmin: number, hmax: number, col: string, win: number) => {
     for (let x = -4; x < SIZE;) {
       const w = 10 + r() * 22, h = hmin + r() * (hmax - hmin);
       g.fillStyle = col; g.fillRect(x, base - h, w, h + 2);
@@ -75,17 +83,17 @@ function background() {
   return c;
 }
 
-const STARS = (() => { const r = seeded(42); return Array.from({ length: 50 }, () => [r() * SIZE, r() * 130, r() * 6.28]); })();
+const STARS: [number, number, number][] = (() => { const r = seeded(42); return Array.from({ length: 50 }, (): [number, number, number] => [r() * SIZE, r() * 130, r() * 6.28]); })();
 const state = { x: [0, 0], walk: [0, 0], moved: [0, 0], hp: [HPMAX, HPMAX], trail: [HPMAX, HPMAX], t: 0 };
 
-function limb(g, pts, w, col) {
+function limb(g: G, pts: Pt[], w: number, col: string) {
   g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p);
   g.strokeStyle = '#0b0614'; g.lineWidth = w + 4; g.stroke();
   g.strokeStyle = col; g.lineWidth = w; g.stroke();
 }
-function dot(g, p, rad, col) { g.beginPath(); g.arc(p[0], p[1], rad + 2, 0, 7); g.fillStyle = '#0b0614'; g.fill(); g.beginPath(); g.arc(p[0], p[1], rad, 0, 7); g.fillStyle = col; g.fill(); }
+function dot(g: G, p: Pt, rad: number, col: string) { g.beginPath(); g.arc(p[0], p[1], rad + 2, 0, 7); g.fillStyle = '#0b0614'; g.fill(); g.beginPath(); g.arc(p[0], p[1], rad, 0, 7); g.fillStyle = col; g.fill(); }
 
-function fighter(g, k, p, flash) {
+function fighter(g: G, k: number, p: Pose, flash: boolean) {
   const c = FIGHTERS[k];
   const sk = flash ? '#ffffff' : c.skin, gi = flash ? '#ffffff' : c.gi, dk = flash ? '#dddddd' : c.dark;
   limb(g, [p.hip, p.kR, p.fR], 9, dk);
@@ -100,7 +108,7 @@ function fighter(g, k, p, flash) {
   limb(g, [p.neck, p.eL, p.hL], 7, gi); dot(g, p.hL, 6, c.glove);
 }
 
-function poseFor(k, pose, lift, tm) {
+function poseFor(k: number, pose: number, lift: number, tm: number): Pose {
   if (pose === 5) return POSES.ko;
   if (pose === 4) return POSES.hit;
   if (pose === 3) return POSES.block;
@@ -111,14 +119,15 @@ function poseFor(k, pose, lift, tm) {
   return POSES.stand;
 }
 
-function text(g, s, y, size, top = '#fff27a', bottom = '#ff7a1a') {
+function text(g: G, s: string, y: number, size: number, top = '#fff27a', bottom = '#ff7a1a') {
   g.font = `900 ${size}px Impact, 'Arial Black', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const gr = g.createLinearGradient(0, y - size / 2, 0, y + size / 2); gr.addColorStop(0, top); gr.addColorStop(1, bottom);
   g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#1a0612'; g.strokeText(s, 128, y);
   g.fillStyle = gr; g.fillText(s, 128, y);
 }
 
-export function drawVDP(g, mem, score = 0, over = false) {
+/** Draw one frame of the display chip from console memory onto a 256x256 canvas. */
+export function drawVDP(g: G, mem: Uint8Array, score = 0, over = false): void {
   if (mem[VDP.MODE] === 2) return drawBoard(g, mem, score, over);
   if (mem[VDP.MODE] === 3) return drawPlatform(g, mem, score, over);
   bg ||= background();
@@ -154,7 +163,7 @@ export function drawVDP(g, mem, score = 0, over = false) {
   });
   g.restore();
   // HUD
-  const bar = (k) => {
+  const bar = (k: number) => {
     const w = 100, x = k ? 146 : 10, y = 10, f = state.hp[k] / HPMAX, t = state.trail[k] / HPMAX;
     g.fillStyle = '#0b0614'; g.fillRect(x - 2, y - 2, w + 4, 16);
     g.fillStyle = '#3a1020'; g.fillRect(x, y, w, 12);
@@ -170,17 +179,18 @@ export function drawVDP(g, mem, score = 0, over = false) {
   g.font = 'bold 13px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe45c'; g.fillText(`R${mem[VDP.ROUND]}`, 128, 18);
   g.font = 'bold 9px monospace'; g.fillStyle = '#ffd1ec'; g.fillText(mem[VDP.SCENE] & 1 ? '2 PLAYERS' : `SCORE ${score}`, 128, 36);
   const banner = over ? 'GAME OVER' : ['', `ROUND ${mem[VDP.ROUND]}`, 'FIGHT!', 'K.O.'][mem[VDP.TEXT]] || '';
-  if (banner) text(g, banner, 98, banner === 'K.O.' ? 60 : 40, ...(banner === 'GAME OVER' ? ['#ffffff', '#ff4d6d'] : []));
+  if (banner) { const size = banner === 'K.O.' ? 60 : 40; if (banner === 'GAME OVER') text(g, banner, 98, size, '#ffffff', '#ff4d6d'); else text(g, banner, 98, size); }
 }
 
 // Board mode (MODE 2): the 6502 keeps a board at $0610 (8 cells per row) and the game state below; the chip draws it.
 export const BOARD = { GAME: 0x601, CUR: 0x602, TURN: 0x603, STAT: 0x604, TWO: 0x605, TALLY: 0x606, LAST: 0x608, LEVEL: 0x609, WIN: 0x60a, CELLS: 0x610 };
-const DISC = [null, ['#ff6b81', '#c2183a'], ['#ffe066', '#d99a00']];
-const bstate = { cells: new Uint8Array(64), drop: -1, t0: 0, flips: new Map() };
+const DISC: ([string, string] | null)[] = [null, ['#ff6b81', '#c2183a'], ['#ffe066', '#d99a00']];
+const bstate = { cells: new Uint8Array(64), drop: -1, t0: 0, flips: new Map<number, number>() };
 
-function disc(g, x, y, r, who, alpha = 1) {
-  if (!DISC[who]) return;
-  const [hi, lo] = DISC[who];
+function disc(g: G, x: number, y: number, r: number, who: number, alpha = 1) {
+  const colors = DISC[who];
+  if (!colors) return;
+  const [hi, lo] = colors;
   g.globalAlpha = alpha;
   const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   gr.addColorStop(0, hi); gr.addColorStop(1, lo);
@@ -189,12 +199,12 @@ function disc(g, x, y, r, who, alpha = 1) {
   g.globalAlpha = 1;
 }
 
-function label(g, s, x, y, size, color, align = 'center') {
+function label(g: G, s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center') {
   g.font = `800 ${size}px 'Archivo', 'Arial Black', sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
   g.fillStyle = color; g.fillText(s, x, y);
 }
 
-function drawBoard(g, mem, score, over) {
+function drawBoard(g: G, mem: Uint8Array, score: number, over: boolean): void {
   const t = ++state.t, game = mem[BOARD.GAME], stat = mem[BOARD.STAT], two = mem[BOARD.TWO], turn = mem[BOARD.TURN];
   const four = game === 0, cols = four ? 7 : 8, rows = four ? 6 : 8, cell = four ? 28 : 24;
   const bw = cols * cell, bh = rows * cell, ox = (256 - bw) / 2, oy = four ? 68 : 44;
@@ -262,10 +272,10 @@ function drawBoard(g, mem, score, over) {
   const human = two || turn === 1, cur = mem[BOARD.CUR];
   if (stat === 0) {
     if (four) disc(g, ox + cur * cell + cell / 2, oy - cell / 2 - 12 + Math.sin(t / 6) * 2, cell * 0.34, turn, human ? 1 : 0.45);
-    else if (human) { g.strokeStyle = DISC[turn][0]; g.lineWidth = 2.5; g.strokeRect(ox + (cur % 8) * cell + 1.5, oy + (cur >> 3) * cell + 1.5, cell - 3, cell - 3); }
+    else if (human) { g.strokeStyle = DISC[turn]?.[0] ?? '#fff'; g.lineWidth = 2.5; g.strokeRect(ox + (cur % 8) * cell + 1.5, oy + (cur >> 3) * cell + 1.5, cell - 3, cell - 3); }
   }
   // status line
-  const who = (n) => (n === 1 ? 'P1' : p2);
+  const who = (n: number) => (n === 1 ? 'P1' : p2);
   const msg = over ? 'GAME OVER' : stat === 3 ? 'DRAW' : stat === 1 || stat === 2 ? `${who(stat)} WINS` : human ? `${who(turn)} TO MOVE` : 'CHIP THINKING';
   label(g, msg, 128, 249, 11, stat ? '#ffe066' : '#d8d2ea');
   if (over && t % 60 < 40) label(g, 'SPACE: MENU', 128, four ? 40 : 30, 9, '#fff');
@@ -274,11 +284,10 @@ function drawBoard(g, mem, score, over) {
 // Platform mode (MODE 3): Gate Climber. The 6502 keeps the player, drums and level state in $0600-$0617 on a
 // 32-wide grid with 5 floors; the chip draws girders, ladders, the Gatekeeper and Bit from the fixed layout.
 export const PLAT = { LEVEL: 0x601, LIVES: 0x602, PST: 0x603, PX: 0x604, PF: 0x605, PSUB: 0x606, BOSS: 0x607, BX: 0x608, BF: 0x60c, BONUS: 0x610, STAT: 0x611, WALK: 0x612, FACE: 0x613, BD: 0x614 };
-const FY = [240, 192, 144, 96, 48], LADDERS = [24, 7, 26, 12], SPAN = [[1, 30], [1, 30], [1, 30], [1, 30], [10, 20]];
-let platBg = null;
-function platformBackground() {
-  const c = document.createElement('canvas'); c.width = c.height = SIZE;
-  const g = c.getContext('2d'), r = seeded(1981);
+const FY = [240, 192, 144, 96, 48], LADDERS = [24, 7, 26, 12], SPAN: [number, number][] = [[1, 30], [1, 30], [1, 30], [1, 30], [10, 20]];
+let platBg: HTMLCanvasElement | null = null;
+function platformBackground(): HTMLCanvasElement {
+  const [c, g] = canvas2d(), r = seeded(1981);
   // a circuit board: traces for floors, vias, faint routing in the background
   g.fillStyle = '#0a1a17'; g.fillRect(0, 0, 256, 256);
   g.strokeStyle = 'rgba(70,160,130,0.16)'; g.lineWidth = 2;
@@ -299,7 +308,7 @@ function platformBackground() {
   return c;
 }
 
-function climberSprite(g, x, y, mem, t) {
+function climberSprite(g: G, x: number, y: number, mem: Uint8Array, t: number) {
   // Probe: a small test robot with a visor and an antenna
   const st = mem[PLAT.PST], face = mem[PLAT.FACE] ? -1 : 1, step = (mem[PLAT.WALK] >> 1) & 1;
   g.save(); g.translate(x, y);
@@ -324,7 +333,7 @@ function climberSprite(g, x, y, mem, t) {
   g.restore();
 }
 
-function drawPlatform(g, mem, score, over) {
+function drawPlatform(g: G, mem: Uint8Array, score: number, over: boolean): void {
   const t = ++state.t;
   platBg ||= platformBackground();
   g.drawImage(platBg, 0, 0);
@@ -363,5 +372,5 @@ function drawPlatform(g, mem, score, over) {
   g.font = "bold 8px monospace"; g.textAlign = 'center'; g.fillStyle = '#5ce1e6'; g.fillText(`BONUS  L${mem[PLAT.LEVEL] + 1}`, 228, 7);
   g.font = "bold 11px monospace"; g.fillStyle = '#fff'; g.fillText(String(mem[PLAT.BONUS] * 10), 228, 17);
   const banner = over ? 'GAME OVER' : mem[PLAT.STAT] === 1 ? 'LINKED!' : '';
-  if (banner) text(g, banner, 150, 30, ...(over ? ['#ffffff', '#ff4d6d'] : []));
+  if (banner) { if (over) text(g, banner, 150, 30, '#ffffff', '#ff4d6d'); else text(g, banner, 150, 30); }
 }

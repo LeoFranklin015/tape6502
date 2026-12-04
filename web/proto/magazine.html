@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tape6502: the console whose CPU is NAND gates</title>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="magazine.css">
+</head>
+<body>
+<main class="cover">
+  <div class="strip"><span>Special issue · No. 1</span><span class="strip-mid">X Layer edition · November 2026</span>
+    <nav><a href="../play.html">Arcade</a><a href="../studio.html">Studio</a><a href="#referee">How it works</a></nav></div>
+  <h1 class="mast"><span>TAPE6502</span></h1>
+  <p class="dek"><span>The console whose CPU is 2,978 NAND gates</span><span>Every tournament score can be checked on X Layer</span></p>
+  <div class="body">
+    <div class="lines left">
+      <a class="line big" href="#chip"><b>We built a 6502 out of NAND gates</b><span>The CPU of the NES and Apple II as one TapeOut circuit. It passes the full 6502 functional test.</span></a>
+      <a class="line" href="#referee"><b>Catch a cheater in one cycle</b><span>A disputed score is halved down to a single CPU step, and the chain runs that step.</span></a>
+    </div>
+    <figure class="painting">
+      <canvas id="screen" width="256" height="256" aria-label="NAND Fighter running live on the gate-level 6502"></canvas>
+      <a class="price" href="../play.html"><small>Play now</small><b>NAND Fighter</b><span>Free · no wallet</span></a>
+      <figcaption>On the cover: NAND Fighter, live. A computer player against the chip’s own fighter, every move computed gate by gate in your browser.</figcaption>
+    </figure>
+    <div class="lines right">
+      <a class="line" href="../studio.html"><em>Type it in!</em><b>Gem Dash, a complete cartridge</b><span>Edit the listing, assemble it in the browser, play it on the chip.</span></a>
+      <a class="line" href="#store"><b>85% to the developer</b><span>Publish a cartridge on chain with your own price and supply.</span></a>
+      <div class="barcode"><canvas id="bars" width="320" height="96"></canvas><span id="cyc">0</span><small>cycles run on this page</small></div>
+    </div>
+  </div>
+  <div class="folio"><span>2,978 NAND</span><span>143 LATCH</span><span>21.4 KB netlist</span><span>12 in · 25 out</span><span>X Layer · chain 196</span></div>
+</main>
+
+<article class="feature" id="referee">
+  <h2>The referee is a&nbsp;chip.</h2>
+  <p class="standfirst">How a tournament on Tape6502 settles an argument about a score without trusting anyone’s server, including ours.</p>
+  <div class="cols">
+    <p>Most leaderboards trust the server. Tape6502 does not have to. When you enter a tournament, the contract picks your random seed. When you claim a score, you post a bond and a commitment to your whole run, cycle by cycle.</p>
+    <p>Anyone who disagrees can challenge. The two sides halve the disputed range until one CPU cycle is left. Then X Layer executes that cycle on the TapeOut circuit, and the wrong side loses its bond.</p>
+    <p>What this proves: the score follows the game’s rules for that seed. What it does not prove: that a human held the controller. Today it runs on a fork of X Layer mainnet; the mainnet deployment is next.</p>
+  </div>
+  <pre class="listing" aria-label="Live system output"><span>CYCLES RUN ON THIS PAGE ........</span> <b id="lc">0</b>
+<span>NAND EVALUATIONS ...............</span> <b id="le">0</b>
+<span>GATES THAT SWITCHED LAST FRAME .</span> <b id="ls">0</b></pre>
+</article>
+<script type="module" src="magazine.js"></script>
+</body>
+</html>

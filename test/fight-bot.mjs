@@ -1,6 +1,6 @@
 // NAND Fighter smoke test: a scripted player walks in and punches/kicks; checks damage, round wins, score and knockout.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
+import { Console } from '../src/lib/engine/console.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const m = new Console(chip, new Uint8Array(fs.readFileSync('games/build/fight.bin')), Number(process.argv[2] || 0x1234abcd));
 const z = (a) => m.mem[a];

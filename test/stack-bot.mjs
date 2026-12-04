@@ -1,6 +1,6 @@
 // Gate Stack smoke test: a greedy bot plays on the gate-level console; checks rows clear and scores add up.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
+import { Console } from '../src/lib/engine/console.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const cart = new Uint8Array(fs.readFileSync('games/build/stack.bin'));
 const S = [[4,5,6,7,2,6,10,14,8,9,10,11,1,5,9,13],[1,2,5,6,1,2,5,6,1,2,5,6,1,2,5,6],[1,4,5,6,1,5,6,9,4,5,6,9,1,4,5,9],

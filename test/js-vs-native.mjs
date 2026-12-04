@@ -1,7 +1,7 @@
-// Cross-check: the browser simulator (web/src) and the native C runner must produce identical games.
+// Cross-check: the browser simulator (src/lib/engine) and the native C runner must produce identical games.
 import fs from 'fs';
 import { execFileSync } from 'child_process';
-import { Console } from '../web/src/console.js';
+import { Console } from '../src/lib/engine/console.ts';
 
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const cartFile = `games/build/${process.env.CART || 'snake'}.bin`;

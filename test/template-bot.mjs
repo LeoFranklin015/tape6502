@@ -1,7 +1,7 @@
 // Dev-kit template (Gem Dash) smoke test: a bot walks to gems, the score counts them, the timer ends the game, Space restarts.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
-import { assemble } from '../web/src/asm.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { assemble } from '../src/lib/engine/asm.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const r = assemble(fs.readFileSync('games/template.s', 'utf8'), { include: (f) => fs.readFileSync(`games/${f}`, 'utf8') });
 if (r.errors.length) throw new Error(JSON.stringify(r.errors));

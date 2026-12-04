@@ -6,13 +6,13 @@ import path from 'path';
 import zlib from 'zlib';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { ethers } from 'ethers';
-import { Console } from '../web/src/console.js';
-import { assemble } from '../web/src/asm.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { assemble } from '../src/lib/engine/asm.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const chip = JSON.parse(read('netlist/cpu.tape.json'));
-const INC = read('games/console.inc'), SKILL = read('web/assets/devkit/SKILL.md'), STARTER = read('games/template.s');
+const INC = read('games/console.inc'), SKILL = read('public/assets/devkit/SKILL.md'), STARTER = read('games/template.s');
 const STATE = process.env.MCP_STATE || path.join(ROOT, '.mcp-state.json');
 const VERSION = '1.1.0', MAX_CYCLES = 10_000_000, MAX_DRAFTS = 20, MAX_BODY = 512 * 1024;
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];

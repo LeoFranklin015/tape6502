@@ -1,7 +1,7 @@
 // Cartridge thumbnails for the landing page: run each framebuffer game with its demo player and save the screen as an LCD-style PNG.
 import fs from 'fs';
 import zlib from 'zlib';
-import { Console } from '../web/src/console.js';
+import { Console } from '../src/lib/engine/console.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const PAL = ['#07041f','#ffffff','#e04848','#70e0e0','#c040c0','#40b040','#3030c0','#e0e040','#d08030','#805000','#ff7070','#505050','#808080','#9cff8c','#7070ff','#b0b0b0'].map((h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)));
 const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
@@ -14,9 +14,9 @@ shots.volley = [1_200_000, (m) => { const c = m.mem[0x10] + 2, b = m.mem[0x13]; 
 shots.tanks = [900_000, (m) => { const y = m.mem[0x32], ey = m.mem[0x33]; return Math.abs(ey - y) > 1 ? (ey > y ? 's' : 'w') : m.mem[0x34] === 3 ? ' ' : 'd'; }];
 const only = process.argv.slice(2);
 for (const [name, [cycles, bot]] of Object.entries(shots).filter(([n]) => !only.length || only.includes(n))) {
-  const m = new Console(chip, new Uint8Array(fs.readFileSync(`web/assets/${name}.bin`)), 0x5eed1234);
+  const m = new Console(chip, new Uint8Array(fs.readFileSync(`public/assets/${name}.bin`)), 0x5eed1234);
   m.setKey(32);
   while (m.cycle < cycles) { m.run(4000); const k = bot(m); if (k) m.setKey(k.charCodeAt(0)); }
-  fs.writeFileSync(`web/assets/thumbs/${name}.png`, png(128, 128, (x, y) => (x & 3) === 3 || (y & 3) === 3 ? [7, 4, 31] : PAL[m.mem[0x200 + (y >> 2) * 32 + (x >> 2)] & 15]));
+  fs.writeFileSync(`public/assets/thumbs/${name}.png`, png(128, 128, (x, y) => (x & 3) === 3 || (y & 3) === 3 ? [7, 4, 31] : PAL[m.mem[0x200 + (y >> 2) * 32 + (x >> 2)] & 15]));
   console.log(name, 'score', m.score, 'over', m.gameOver);
 }

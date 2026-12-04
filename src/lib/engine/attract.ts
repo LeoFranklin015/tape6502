@@ -1,7 +1,7 @@
 // Attract mode: a simple computer player for NAND Fighter, used for the landing page background and thumbnails.
-import { VDP } from './vdp.js';
+import { VDP } from './vdp.ts';
 
-export function fighterKey(mem, rnd = Math.random) {
+export function fighterKey(mem: Uint8Array, rnd: () => number = Math.random): string {
   const px = mem[VDP.SPR + 1], cx = mem[VDP.SPR + 5], dist = Math.abs(cx - px);
   if (dist > 44) return px < cx ? 'd' : 'a';
   const r = rnd();

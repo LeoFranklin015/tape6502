@@ -2,13 +2,13 @@
 // tournament -> two players -> honest claim + cheating claim -> disputes settled by one on-chain cycle -> payout.
 import fs from 'fs';
 import { ethers } from 'ethers';
-import { Console } from '../web/src/console.js';
-import { playHeadless } from '../web/src/autopilot.js';
-import { Trace } from '../web/src/prover.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { playHeadless } from '../src/lib/engine/autopilot.ts';
+import { Trace } from '../src/lib/engine/prover.ts';
 
 const RPC = process.env.RPC || 'http://localhost:8545';
 const provider = new ethers.JsonRpcProvider(RPC);
-const chain = JSON.parse(fs.readFileSync('web/assets/chain.json'));
+const chain = JSON.parse(fs.readFileSync('public/assets/chain.json'));
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const cart = new Uint8Array(fs.readFileSync('games/build/snake.bin'));
 const art = JSON.parse(fs.readFileSync('contracts/out/Tape6502Arcade.sol/Tape6502Arcade.json'));
