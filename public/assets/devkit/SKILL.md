@@ -8,8 +8,8 @@ description: Write, test and publish games ("cartridges") for the Tape6502 conso
 A cartridge is a raw 6502 binary that loads and starts at `$0900`. It runs on the same NAND/LATCH netlist that is taped out on X Layer, so the score it writes can be checked on chain, cycle by cycle.
 
 ## Tools
-- **MCP server (recommended):** the developer connects their wallet in the Studio (`/studio.html`) and gets a personal MCP link (`https://<site>/mcp/u/<key>`, Streamable HTTP, no other auth). Tools: `get_devkit`, `assemble`, `run_cartridge` (runs on the real gate-level chip, returns score, game-over flag and a screenshot), `publish_cartridge`.
-- **No agent tools:** paste the source into the Studio (`/studio.html`) and press Run.
+- **MCP server (recommended):** the developer connects their wallet in the Studio (`/studio`) and gets a personal MCP link (`https://<site>/mcp/u/<key>`, Streamable HTTP, no other auth). Tools: `get_devkit`, `assemble`, `run_cartridge` (runs on the real gate-level chip, returns score, game-over flag and a screenshot), `publish_cartridge`.
+- **No agent tools:** paste the source into the Studio (`/studio`) and press Run.
 
 ## Workflow
 1. Start from the starter cartridge (`get_devkit` with `starter: true`, or the Studio's default source).

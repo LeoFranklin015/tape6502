@@ -13,14 +13,14 @@ A MOS 6502 (the CPU of the NES, Apple II and C64) built only from TapeOut NAND g
 - `hw/` synthesis script (Yosys + ABC to NAND/DFF)
 - `tools/blif2tape.mjs` BLIF to TapeOut netlist bytes; `tools/tape2c.mjs` netlist to a C step function
 - `games/` cartridges in 6502 assembly (`console.inc` is the memory map): `snake.s` (NAND Snake), `rain.s` (Gate Rain), `fight.s` (NAND Fighter, you against a computer fighter that also runs on the chip; `node test/fight-bot.mjs`), `stack.s` (Gate Stack, falling blocks; `node test/stack-bot.mjs` plays it with a greedy bot)
-- **Make your own game:** see [DEVKIT.md](DEVKIT.md). `games/template.s` (Gem Dash) is the starter cartridge, `web/studio.html` is the in-browser editor/assembler (`web/src/asm.js`, byte-identical to ca65 on every cartridge), `tools/run-cart.mjs` runs a `.s`/`.bin` headless, and the console loads local `.bin`/`.s` files
+- **Make your own game:** see [DEVKIT.md](DEVKIT.md). `games/template.s` (Gem Dash) is the starter cartridge, `/studio` is the in-browser editor/assembler (`src/lib/engine/asm.ts`, byte-identical to ca65 on every cartridge), `tools/run-cart.mjs` runs a `.s`/`.bin` headless, and `/games/local` plays local `.bin`/`.s` files
 - `contracts/src/Tape6502Cartridges.sol` cartridge store: publish a ROM with price and supply, buy (85% developer / 15% platform), transfer; `Tape6502Arcade.createTournamentFromStore` runs a tournament on a published cartridge
-- `tools/card.html` source of the share image `web/assets/card.png`
-- `web/` the console: `src/tapecpu.js` netlist simulator, `src/console.js` memory bus and replay, `src/chain.js` on-chain cycle check
+- `tools/card.html` source of the share image `public/assets/card.png`
+- `src/` the Next.js app (App Router, TypeScript): `app/` pages and route handlers, `lib/engine/` netlist simulator (`tapecpu.ts`), memory bus and replay (`console.ts`), assembler, display chip and on-chain cycle check, `lib/server/` the `/rpc` relay and the AI connector, `components/` the UI; static assets in `public/assets/`
 - `test/` native runners and the JS-vs-native cross-check
 
 ## Console memory map
-`$0200-$05FF` 32x32 screen (one byte per pixel, 16 colours) · `$0600-$060F` display chip (writing 1 to `$0600` switches to sprite mode: two fighter sprites, health, round and banner, drawn by `web/src/vdp.js` at 256x256; it only reads memory, so verification is unaffected) · `$0900` cartridge entry · `$F0-$F3` seed · `$F8/$F9` score · `$FA` game over · `$FD` frame counter · `$FE` key press count · `$FF` last key
+`$0200-$05FF` 32x32 screen (one byte per pixel, 16 colours) · `$0600-$060F` display chip (writing 1 to `$0600` switches to sprite mode: two fighter sprites, health, round and banner, drawn by `src/lib/engine/vdp.ts` at 256x256; it only reads memory, so verification is unaffected) · `$0900` cartridge entry · `$F0-$F3` seed · `$F8/$F9` score · `$FA` game over · `$FD` frame counter · `$FE` key press count · `$FF` last key
 
 Runs are deterministic from (cartridge, seed, key events by cycle), so any score can be replayed and checked.
 
@@ -32,21 +32,21 @@ git submodule update --init
 make all          # synthesize, build netlist, build cartridges, copy web assets
 make test         # browser vs native simulator, in-browser assembler vs ca65, template bot
 make test-klaus   # full 6502 functional test on the netlist (~2 min)
-npm start         # serve web/ on :8080
+npm ci && npm run build && npm start   # production site on :3000 (npm run dev for development)
 ```
 
 ## Tape-out
-`tools/tapeout.sh` creates the processor, mints the NAND/LATCH it needs and tapes out the netlist (writes `web/assets/chain.json`).
+`tools/tapeout.sh` creates the processor, mints the NAND/LATCH it needs and tapes out the netlist (writes `public/assets/chain.json`).
 Measured on a local fork of X Layer mainnet: 0.1512 BEM (0.1 processor + 0.0312 transistors + 2 x 0.01 mint fee) and 0.0014 OKB (tape-out fee + 9.0M gas).
 
 ```
 anvil --fork-url https://rpc.xlayer.tech --chain-id 196   # local mainnet fork
 RPC=http://localhost:8545 CHAIN_RPC=/rpc PRIVATE_KEY=... tools/tapeout.sh
-RPC_URL=http://localhost:8545 npm start                    # console with /rpc proxied to the fork
+RPC_URL=http://localhost:8545 npm start                    # site with /rpc proxied to the fork
 make test-chain
 ```
 
-The chain.json format is `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `web/assets/chain.json` to enable the on-chain cycle check.
+The chain.json format is `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `public/assets/chain.json` to enable the on-chain cycle check.
 
 ## Verified tournaments (`contracts/src/Tape6502Arcade.sol`)
 Scores are optimistic claims that the chip itself settles:
@@ -62,14 +62,14 @@ Scores are optimistic claims that the chip itself settles:
 cd contracts && forge build && cd ..
 make test-arcade                                # tournament, honest + cheating claims, two disputes, payout (fork)
 WINDOW=120 TURN=60 node tools/deploy-arcade.mjs # deploy + open a tournament, updates chain.json
-tools/fork-demo.sh                              # console (:8080) with demo wallets + referee + "Send a cheater"
+tools/fork-demo.sh                              # site (:8080, after npm run build) with demo wallets + referee + "Send a cheater"
 ```
 
 Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
 
 ## Hosting
 
-`node web/server.mjs` serves the site, proxies `/rpc` to `RPC_URL` (X Layer by default) and hosts the AI connector at `/mcp`. `render.yaml` deploys it on Render's free plan. MCP links are derived from the wallet address and `MCP_SECRET`, so they need no storage; set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep queued drafts across restarts (otherwise they live in `MCP_STATE`, a local file).
+`npm start` (`next start`, honours `PORT`) serves the site; route handlers relay read-only `/rpc` calls to `RPC_URL` (X Layer by default, one upstream request per batch item) and host the AI connector at `/mcp`. `render.yaml` deploys it on Render (`npm ci && npm run build`, then `npm start`). MCP links are derived from the wallet address and `MCP_SECRET`, so they need no storage; set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep queued drafts across restarts (otherwise they live in `MCP_STATE`, a local file).
 
 ## Sharing and embeds
-`web/embed.html` is a compact player (`?cart=fight|snake|rain|stack`) sized for a 480x560 iframe. `index.html` is the landing page, `play.html` the full console. Both carry Open Graph and X player-card tags; set `PUBLIC_URL=https://...` for `npm start` so they point at absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the console.
+Routes: `/` landing, `/games` and `/games/<id>` (player, controls, tournaments), `/tournaments` and `/tournaments/<id>` (entry, score claims, disputes), `/store` and `/store/<id>` (on-chain cartridges), `/studio`, and `/embed/<id>`, a compact player sized for a 480x640 iframe and X player cards. Old links (`/play.html?cart=fight`, `/studio.html`, `/embed.html?cart=fight`) redirect permanently. Set `PUBLIC_URL=https://...` so share and card tags use absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the game page.
