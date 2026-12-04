@@ -1,0 +1,90 @@
+'use client';
+// A game page's working area: the console on the left; how to play, the game's tournaments and leaderboards on the right.
+import Link from 'next/link';
+import { useCallback, useState, type ReactNode } from 'react';
+import { GamePlayer, type PlayerCart } from './GamePlayer';
+import { TournamentPanel } from './TournamentPanel';
+import { useLog } from './useLog';
+import { useChainClients, usePoll } from '@/lib/client/chain-hooks';
+import { cartFromFile } from '@/lib/client/assets';
+import { LOCAL_HINT } from '@/lib/games';
+import { TITLES } from '@/lib/engine/carts';
+import { T, useLang } from '@/lib/client/i18n';
+import type { Entry } from '@/lib/client/arcade';
+import type { Player, Run } from '@/lib/client/player';
+
+interface Props {
+  base: PlayerCart;
+  /** Fixed tournaments to show, or 'auto' for every tournament running this game's store cartridge. */
+  tids: number[] | 'auto';
+  /** Extra side content (controls, facts). */
+  children?: ReactNode;
+  allowFiles?: boolean;
+}
+
+export function GameStation({ base, tids, children, allowFiles }: Props) {
+  const { lines, log } = useLog();
+  const { t } = useLang();
+  const chain = useChainClients();
+  const [cart, setCart] = useState<PlayerCart>(base);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const [run, setRun] = useState<Run | null>(null);
+  const [sel, setSel] = useState<number | null>(null);
+
+  const listTournaments = useCallback(async () => {
+    if (!chain) return [];
+    const [all, carts] = await Promise.all([chain.arcade.tournaments(), chain.store.carts()]);
+    const names = new Map(carts.map((c) => [c.id, c.name]));
+    return all
+      .map((x) => ({ ...x, game: x.storeCart === null ? 'uploaded cartridge' : names.get(x.storeCart) ?? `store cartridge #${x.storeCart}` }))
+      .filter((x) => (tids === 'auto' ? x.game === base.title : tids.includes(x.id)));
+  }, [chain, tids, base.title]);
+  const { data: tours } = usePoll(chain ? listTournaments : null, 15000, [listTournaments]);
+  const shown = tours?.find((x) => x.id === sel) ?? tours?.find((x) => !x.finalized) ?? tours?.[0];
+
+  const onEntry = useCallback((e: Entry) => {
+    setEntry(e); setRun(null);
+    setCart((c) => ({ ...c, bytes: e.cart, seed: e.seed, id: c.id === 'local' ? 'tournament' : c.id }));
+  }, []);
+  const onDone = useCallback(() => { setEntry(null); setRun(null); player?.release(); }, [player]);
+  const onGameOver = useCallback((r: Run) => { if (!entry) return false; setRun(r); return true; }, [entry]);
+  const onDropFile = useCallback(async (f: File) => {
+    if (entry) return log('Finish your tournament run first.', 'bad');
+    try {
+      const bytes = await cartFromFile(f);
+      setCart({ id: 'local', title: f.name.replace(/\.[^.]+$/, ''), bytes, hint: LOCAL_HINT });
+      log(`Inserted ${f.name} (${bytes.length.toLocaleString()} bytes) at $0900. Press Space to boot it.`, 'ok');
+    } catch (e) { log((e as Error).message, 'bad'); }
+  }, [entry, log]);
+
+  return (
+    <div className="arcade">
+      <GamePlayer cart={cart} log={log} lines={lines} onPlayer={setPlayer} onGameOver={onGameOver}
+        notice={entry && !run ? t('Tournament run ready: press Space or tap Start', '锦标赛对局已就绪：按空格键或开始键') : undefined}
+        onDropFile={allowFiles ? onDropFile : undefined} />
+      <section className="side">
+        {children}
+        {allowFiles && (
+          <div className="dev">
+            <label className="btn btn-2 btn-s file"><input type="file" accept=".bin,.s,.asm,application/octet-stream" onChange={(e) => { const f = e.target.files?.[0]; if (f) onDropFile(f); e.target.value = ''; }} /><span><T k="loadBin">Load a .bin or .s file</T></span></label>
+            <Link href="/studio" className="btn btn-2 btn-s"><T k="studio">Open Studio</T></Link>
+          </div>
+        )}
+        <div>
+          <h2 className="h3"><T k="aTour">Tournaments</T></h2>
+          {!chain || !tours ? <p className="hint">{t('Loading tournaments from X Layer…', '正在从 X Layer 读取锦标赛…')}</p>
+            : !shown ? <p className="hint">{t(`No tournament runs ${TITLES[base.id] ?? 'this game'} yet.`, '这款游戏暂时没有锦标赛。')} <Link href="/studio#sponsor">{t('Sponsor one', '赞助一场')}</Link></p>
+            : <>
+              {tours.length > 1 && (
+                <select className="tsel" aria-label="Tournament" value={shown.id} disabled={!!entry} onChange={(e) => setSel(Number(e.target.value))}>
+                  {tours.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name}</option>)}
+                </select>
+              )}
+              <TournamentPanel key={shown.id} arcade={chain.arcade} tid={shown.id} game={shown.game} log={log} run={run} onEntry={onEntry} onDone={onDone} link={tids === 'auto'} />
+            </>}
+        </div>
+      </section>
+    </div>
+  );
+}
