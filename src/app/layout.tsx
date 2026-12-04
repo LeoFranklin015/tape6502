@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { LangProvider } from '@/lib/client/i18n';
+import { WalletProvider } from '@/lib/client/wallet-context';
 import { SITE_URL } from '@/lib/site';
 import '@/styles/fonts.css';
 import '@/styles/site.css';
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <LangProvider>{children}</LangProvider>
+        <LangProvider><WalletProvider>{children}</WalletProvider></LangProvider>
       </body>
     </html>
   );
