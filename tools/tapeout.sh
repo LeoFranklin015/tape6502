@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a processor, mint the NAND/LATCH needed by the netlist, and tape out the 6502 as one circuit.
 # Usage: RPC=<rpc> PRIVATE_KEY=<key> tools/tapeout.sh [netlist/cpu.tape.json]
-# Writes web/assets/chain.json. Fees on X Layer are paid in BEM (8 decimals) plus the OKB tape-out fee.
+# Writes public/assets/chain.json. Fees on X Layer are paid in BEM (8 decimals) plus the OKB tape-out fee.
 set -euo pipefail
 NET=${1:-netlist/cpu.tape.json}
 RPC=${RPC:-https://rpc.xlayer.tech}
@@ -64,8 +64,8 @@ read -r TX GAS STATUS ID < <(echo "$RCPT" | node -e "
 echo "tapeout tx $TX  gas $GAS  status $STATUS  circuitId $ID"
 cast call "$CIRCUITS" 'circuitInfo(uint256)(uint32,uint32,uint32,uint32)' "$ID" -r "$RPC"
 
-echo "5/5 write web/assets/chain.json"
+echo "5/5 write public/assets/chain.json"
 CHAIN_RPC=${CHAIN_RPC:-$RPC}
 printf '{ "rpc": "%s", "chainId": %s, "factory": "%s", "circuits": "%s", "transistors": "%s", "circuitId": %s }\n' \
-  "$CHAIN_RPC" "$(cast chain-id -r "$RPC")" "$FACTORY" "$CIRCUITS" "$TRANSISTORS" "$ID" > web/assets/chain.json
-cat web/assets/chain.json
+  "$CHAIN_RPC" "$(cast chain-id -r "$RPC")" "$FACTORY" "$CIRCUITS" "$TRANSISTORS" "$ID" > public/assets/chain.json
+cat public/assets/chain.json

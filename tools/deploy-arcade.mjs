@@ -1,5 +1,5 @@
 // Deploy Tape6502Arcade and the Tape6502Cartridges store, publish the built-in cartridges, and open a tournament
-// on a store cartridge. Updates web/assets/chain.json.
+// on a store cartridge. Updates public/assets/chain.json.
 // RPC=<rpc> [PRIVATE_KEY=<key>] [REDEPLOY=1] [CART=fight DAYS=7 WINDOW=600 TURN=300 BOND=0.0002 PRIZE=0.001 NAME=...] node tools/deploy-arcade.mjs
 import fs from 'fs';
 import { ethers } from 'ethers';
@@ -10,12 +10,12 @@ const provider = new ethers.JsonRpcProvider(env.RPC || 'http://localhost:8545');
 const gasPrice = BigInt(env.GAS_PRICE || await provider.send('eth_gasPrice', []));
 provider.getFeeData = async () => new ethers.FeeData(gasPrice, null, null);
 const signer = env.PRIVATE_KEY ? new ethers.Wallet(env.PRIVATE_KEY, provider) : await provider.getSigner(0);
-const chainPath = 'web/assets/chain.json';
+const chainPath = 'public/assets/chain.json';
 const chain = JSON.parse(fs.readFileSync(chainPath));
 const load = (n) => JSON.parse(fs.readFileSync(`contracts/out/${n}.sol/${n}.json`));
 const art = load('Tape6502Arcade'), storeArt = load('Tape6502Cartridges');
-fs.writeFileSync('web/assets/arcade.abi.json', JSON.stringify(art.abi));
-fs.writeFileSync('web/assets/store.abi.json', JSON.stringify(storeArt.abi));
+fs.writeFileSync('public/assets/arcade.abi.json', JSON.stringify(art.abi));
+fs.writeFileSync('public/assets/store.abi.json', JSON.stringify(storeArt.abi));
 const deploy = async (a, ...args) => (await new ethers.ContractFactory(a.abi, a.bytecode.object, signer).deploy(...args)).waitForDeployment();
 
 // the built-in catalog, as published by the Tape6502 team: [cartridge file, store name, price in OKB, supply (0 = unlimited)]

@@ -1,11 +1,11 @@
 // Run a real game in the browser simulator, then ask the taped-out circuit to compute
 // the next clock cycle at several points and compare state + outputs bit for bit.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
-import { checkCycleOnChain } from '../web/src/chain.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { checkCycleOnChain } from '../src/lib/engine/chain.ts';
 
 const rpc = process.env.RPC || 'http://localhost:8545';
-const chain = { ...JSON.parse(fs.readFileSync('web/assets/chain.json')), rpc };
+const chain = { ...JSON.parse(fs.readFileSync('public/assets/chain.json')), rpc };
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const cart = new Uint8Array(fs.readFileSync('games/build/snake.bin'));
 const m = new Console(chip, cart, 0x1234abcd);

@@ -1,10 +1,10 @@
 // Run a cartridge headless on the gate-level 6502 and print the screen, display-chip registers and score.
 // node tools/run-cart.mjs <game.s|game.bin> [--cycles 2000000] [--seed 1234abcd] [--keys 400000:d,500000:w,...]
-// .s files are assembled with the same assembler as the in-browser editor (web/src/asm.js); no cc65 needed.
+// .s files are assembled with the same assembler as the in-browser editor (src/lib/engine/asm.ts); no cc65 needed.
 import fs from 'fs';
 import path from 'path';
-import { Console } from '../web/src/console.js';
-import { assemble } from '../web/src/asm.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { assemble } from '../src/lib/engine/asm.ts';
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith('--') && !/^\d/.test(a) && (a.endsWith('.s') || a.endsWith('.bin')));

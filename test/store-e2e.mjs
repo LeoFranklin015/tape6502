@@ -4,7 +4,7 @@ import fs from 'fs';
 import { ethers } from 'ethers';
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC || 'http://localhost:8545');
-const chain = JSON.parse(fs.readFileSync('web/assets/chain.json'));
+const chain = JSON.parse(fs.readFileSync('public/assets/chain.json'));
 const load = (n) => JSON.parse(fs.readFileSync(`contracts/out/${n}.sol/${n}.json`));
 const [owner, dev, alice, bob] = await Promise.all([0, 1, 2, 3].map((i) => provider.getSigner(i)));
 const deploy = async (a, s, ...args) => (await new ethers.ContractFactory(a.abi, a.bytecode.object, s).deploy(...args)).waitForDeployment();

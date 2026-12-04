@@ -2,9 +2,11 @@
 // labels, cheap locals (@x), anonymous labels (: with :+ / :-), NAME = expr, .byte/.word/.res/.include/.segment,
 // expressions with + - * / & | ^ << >> and unary < > - ~. Output loads at $0900 (the cartridge entry point).
 const ORIGIN = 0x0900;
-const MODES = ['imm', 'zp', 'zpx', 'zpy', 'abs', 'absx', 'absy', 'ind', 'indx', 'indy', 'imp', 'acc', 'rel'];
-const T = {};
-const def = (m, s) => { T[m] = {}; s.split(' ').forEach((v, i) => { if (v !== '--') T[m][MODES[i]] = parseInt(v, 16); }); };
+type Mode = 'imm' | 'zp' | 'zpx' | 'zpy' | 'abs' | 'absx' | 'absy' | 'ind' | 'indx' | 'indy' | 'imp' | 'acc' | 'rel';
+type Opcodes = Partial<Record<Mode, number>>;
+const MODES: Mode[] = ['imm', 'zp', 'zpx', 'zpy', 'abs', 'absx', 'absy', 'ind', 'indx', 'indy', 'imp', 'acc', 'rel'];
+const T: Record<string, Opcodes> = {};
+const def = (m: string, s: string) => { const t: Opcodes = (T[m] = {}); s.split(' ').forEach((v, i) => { if (v !== '--') t[MODES[i]] = parseInt(v, 16); }); };
 //                 imm zp zpx zpy abs absx absy ind indx indy imp acc rel
 for (const [m, s] of Object.entries({
   adc: '69 65 75 -- 6D 7D 79 -- 61 71 -- -- --', and: '29 25 35 -- 2D 3D 39 -- 21 31 -- -- --',
@@ -23,13 +25,13 @@ for (const [m, s] of Object.entries({
 for (const [m, o] of Object.entries({ bcc: 0x90, bcs: 0xb0, beq: 0xf0, bmi: 0x30, bne: 0xd0, bpl: 0x10, bvc: 0x50, bvs: 0x70 })) T[m] = { rel: o };
 for (const [m, o] of Object.entries({ brk: 0, clc: 0x18, cld: 0xd8, cli: 0x58, clv: 0xb8, dex: 0xca, dey: 0x88, inx: 0xe8, iny: 0xc8, nop: 0xea,
   pha: 0x48, php: 0x08, pla: 0x68, plp: 0x28, rti: 0x40, rts: 0x60, sec: 0x38, sed: 0xf8, sei: 0x78, tax: 0xaa, tay: 0xa8, tsx: 0xba, txa: 0x8a, txs: 0x9a, tya: 0x98 })) T[m] = { imp: o };
-const SIZE = { imm: 2, zp: 2, zpx: 2, zpy: 2, abs: 3, absx: 3, absy: 3, ind: 3, indx: 2, indy: 2, imp: 1, acc: 1, rel: 2 };
+const SIZE: Record<Mode, number> = { imm: 2, zp: 2, zpx: 2, zpy: 2, abs: 3, absx: 3, absy: 3, ind: 3, indx: 2, indy: 2, imp: 1, acc: 1, rel: 2 };
 
 class AsmError extends Error {}
-const fail = (msg) => { throw new AsmError(msg); };
+const fail = (msg: string): never => { throw new AsmError(msg); };
 
-function stripComment(s) {
-  let q = null;
+function stripComment(s: string): string {
+  let q: string | null = null;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (q) { if (c === q) q = null; } else if (c === '"' || (c === "'" && s[i + 2] === "'")) { if (c === "'") i += 2; else q = c; } else if (c === ';') return s.slice(0, i);
@@ -37,8 +39,8 @@ function stripComment(s) {
   return s;
 }
 
-function splitArgs(s) {
-  const out = []; let cur = '', depth = 0, q = null;
+function splitArgs(s: string): string[] {
+  const out: string[] = []; let cur = '', depth = 0, q: string | null = null;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (q) { cur += c; if (c === q) q = null; continue; }
@@ -52,12 +54,15 @@ function splitArgs(s) {
 }
 
 // expression evaluator; ctx.sym(name) returns a number or undefined (unknown yet)
-function evaluate(src, ctx) {
-  const toks = []; let i = 0;
+interface Token { n?: number; anon?: string; id?: string; op?: string }
+interface EvalContext { pc: number; sym: (name: string) => number | undefined; anon: (a: string) => number | undefined }
+
+function evaluate(src: string, ctx: EvalContext): { v: number; unknown: boolean } {
+  const toks: Token[] = []; let i = 0;
   while (i < src.length) {
     const c = src[i];
     if (/\s/.test(c)) { i++; continue; }
-    let m;
+    let m: RegExpMatchArray | null;
     const rest = src.slice(i);
     if ((m = rest.match(/^\$[0-9a-fA-F]+/))) { toks.push({ n: parseInt(m[0].slice(1), 16) }); i += m[0].length; continue; }
     if ((m = rest.match(/^%[01]+/))) { toks.push({ n: parseInt(m[0].slice(1), 2) }); i += m[0].length; continue; }
@@ -69,10 +74,10 @@ function evaluate(src, ctx) {
     fail(`bad character '${c}' in expression`);
   }
   let p = 0, unknown = false;
-  const peek = () => toks[p], take = () => toks[p++];
-  const atom = () => {
+  const peek = (): Token | undefined => toks[p], take = (): Token | undefined => toks[p++];
+  const atom = (): number => {
     const t = take();
-    if (!t) fail('expression ends early');
+    if (!t) return fail('expression ends early');
     if (t.op === '(') { const v = add(); if (take()?.op !== ')') fail('missing )'); return v; }
     if (t.op === '-') return -atom();
     if (t.op === '~') return ~atom();
@@ -82,20 +87,20 @@ function evaluate(src, ctx) {
     if (t.n !== undefined) return t.n;
     if (t.anon) { const v = ctx.anon(t.anon); if (v === undefined) { unknown = true; return 0; } return v; }
     if (t.id) { const v = ctx.sym(t.id); if (v === undefined) { unknown = true; return 0; } return v; }
-    fail(`unexpected '${t.op}'`);
+    return fail(`unexpected '${t.op}'`);
   };
-  const mul = () => { let v = atom(); while (['*', '/', '&', '<<', '>>'].includes(peek()?.op)) { const o = take().op, r = atom(); v = o === '*' ? v * r : o === '/' ? (r ? Math.trunc(v / r) : 0) : o === '&' ? v & r : o === '<<' ? v << r : v >> r; } return v; };
-  const add = () => { let v = mul(); while (['+', '-', '|', '^'].includes(peek()?.op)) { const o = take().op, r = mul(); v = o === '+' ? v + r : o === '-' ? v - r : o === '|' ? v | r : v ^ r; } return v; };
+  const mul = (): number => { let v = atom(); while (['*', '/', '&', '<<', '>>'].includes(peek()?.op ?? '')) { const o = take()!.op, r = atom(); v = o === '*' ? v * r : o === '/' ? (r ? Math.trunc(v / r) : 0) : o === '&' ? v & r : o === '<<' ? v << r : v >> r; } return v; };
+  const add = (): number => { let v = mul(); while (['+', '-', '|', '^'].includes(peek()?.op ?? '')) { const o = take()!.op, r = mul(); v = o === '+' ? v + r : o === '-' ? v - r : o === '|' ? v | r : v ^ r; } return v; };
   const v = add();
   if (p < toks.length) fail(`unexpected '${toks[p].op || toks[p].id || toks[p].n}'`);
   return { v, unknown };
 }
 
-function parseOperand(mn, s) {
+function parseOperand(mn: string, s: string): { mode: string; expr?: string } {
   if (!s) return { mode: 'imp' };
   if (/^a$/i.test(s)) return { mode: 'acc' };
   if (s[0] === '#') return { mode: 'imm', expr: s.slice(1) };
-  let m;
+  let m: RegExpMatchArray | null;
   if ((m = s.match(/^\((.*),\s*x\s*\)$/i))) return { mode: 'indx', expr: m[1] };
   if ((m = s.match(/^\((.*)\)\s*,\s*y$/i))) return { mode: 'indy', expr: m[1] };
   if (mn === 'jmp' && (m = s.match(/^\((.*)\)$/))) return { mode: 'ind', expr: m[1] };
@@ -103,10 +108,18 @@ function parseOperand(mn, s) {
   return { mode: 'addr', expr: s };
 }
 
-export function assemble(source, { include = () => null, file = 'main.s' } = {}) {
+export interface AsmMessage { file: string; line: number; msg: string }
+export interface AsmResult { bytes: Uint8Array; errors: AsmMessage[]; symbols: Record<string, number> }
+interface SourceLine { text: string; file: string; line: number; err?: string }
+interface Stmt {
+  L: SourceLine; labels: { name: string; scope: string }[]; anonDef: boolean; scope?: string;
+  kind?: 'const' | 'dir' | 'op' | 'none'; name?: string; expr?: string; dir?: string; args?: string; mn?: string; operand?: string; mode?: string;
+}
+
+export function assemble(source: string, { include = () => null, file = 'main.s' }: { include?: (name: string) => string | null | undefined; file?: string } = {}): AsmResult {
   // expand includes into a flat list of { text, file, line }
-  const lines = [];
-  const load = (text, name, depth) => {
+  const lines: SourceLine[] = [];
+  const load = (text: string, name: string, depth: number) => {
     text.split(/\r?\n/).forEach((t, n) => {
       const inc = stripComment(t).trim().match(/^\.include\s+"([^"]+)"/i);
       if (inc) {
@@ -119,16 +132,16 @@ export function assemble(source, { include = () => null, file = 'main.s' } = {})
   };
   load(source, file, 0);
 
-  const errors = [];
-  const syms = new Map(), anons = [];
-  const stmts = [];
+  const errors: AsmMessage[] = [];
+  const syms = new Map<string, { v: number; pass1: boolean }>(), anons: number[] = [];
+  const stmts: Stmt[] = [];
   // parse once
   let scope = '';
   for (const L of lines) {
     if (L.err) { errors.push({ file: L.file, line: L.line, msg: L.err }); continue; }
     let s = L.text.trim();
-    const st = { L, labels: [], anonDef: false };
-    let m;
+    const st: Stmt = { L, labels: [], anonDef: false };
+    let m: RegExpMatchArray | null;
     while ((m = s.match(/^(@?[A-Za-z_][A-Za-z0-9_]*|):(?![+-])/))) {
       if (m[1] === '') st.anonDef = true;
       else if (m[1][0] === '@') st.labels.push({ name: m[1], scope }); else { scope = m[1]; st.labels.push({ name: m[1], scope: '' }); }
@@ -145,33 +158,33 @@ export function assemble(source, { include = () => null, file = 'main.s' } = {})
     stmts.push(st);
   }
 
-  const key = (name, scope) => (name[0] === '@' ? scope + name : name);
-  const run = (final) => {
+  const key = (name: string, scope: string) => (name[0] === '@' ? scope + name : name);
+  const run = (final: boolean): number[] => {
     let pc = ORIGIN, anonCount = 0;
-    const out = [];
+    const out: number[] = [];
     for (const st of stmts) {
       const where = { file: st.L.file, line: st.L.line };
       try {
         for (const l of st.labels) {
-          const k = key(l.name, l.scope || st.scope);
-          if (!final && syms.has(k) && syms.get(k).pass1) fail(`'${l.name}' defined twice`);
+          const k = key(l.name, l.scope || st.scope!);
+          if (!final && syms.get(k)?.pass1) fail(`'${l.name}' defined twice`);
           syms.set(k, { v: pc, pass1: true });
         }
         if (st.anonDef) { if (!final) anons.push(pc); anonCount++; }
-        const ctx = {
+        const ctx: EvalContext = {
           pc,
-          sym: (n) => syms.get(key(n, st.scope))?.v,
+          sym: (n) => syms.get(key(n, st.scope!))?.v,
           anon: (a) => { const n = a.length - 1; return a[1] === '+' ? anons[anonCount + n - 1] : anons[anonCount - n]; },
         };
-        const ev = (e, what = 'value') => { const r = evaluate(e, ctx); if (final && r.unknown) fail(`unknown symbol in ${what} '${e}'`); return r; };
+        const ev = (e: string, what = 'value') => { const r = evaluate(e, ctx); if (final && r.unknown) fail(`unknown symbol in ${what} '${e}'`); return r; };
         if (st.kind === 'const') {
-          const r = evaluate(st.expr, ctx);
-          if (!r.unknown) syms.set(st.name, { v: r.v, pass1: true });
+          const r = evaluate(st.expr!, ctx);
+          if (!r.unknown) syms.set(st.name!, { v: r.v, pass1: true });
           else if (final) fail(`unknown symbol in '${st.expr}'`);
         } else if (st.kind === 'dir') {
           if (st.dir === 'byte' || st.dir === 'byt' || st.dir === 'word' || st.dir === 'addr') {
             const w = st.dir === 'word' || st.dir === 'addr';
-            for (const a of splitArgs(st.args)) {
+            for (const a of splitArgs(st.args!)) {
               if (a[0] === '"') { for (const ch of a.slice(1, -1)) out.push(ch.charCodeAt(0)); pc += a.length - 2; continue; }
               const { v } = ev(a);
               if (final && !w && (v < -128 || v > 255)) fail(`byte value ${v} out of range`);
@@ -179,13 +192,15 @@ export function assemble(source, { include = () => null, file = 'main.s' } = {})
               pc += w ? 2 : 1;
             }
           } else if (st.dir === 'res') {
-            const [n, f = '0'] = splitArgs(st.args); const c = ev(n).v, fill = ev(f).v & 0xff;
+            const [n, f = '0'] = splitArgs(st.args!); const c = ev(n).v, fill = ev(f).v & 0xff;
             for (let i = 0; i < c; i++) out.push(fill); pc += c;
-          } else if (!['segment', 'setcpu', 'p02', 'export', 'import'].includes(st.dir)) fail(`unsupported directive .${st.dir}`);
+          } else if (!['segment', 'setcpu', 'p02', 'export', 'import'].includes(st.dir!)) fail(`unsupported directive .${st.dir}`);
         } else if (st.kind === 'op') {
-          const t = T[st.mn];
-          let { mode, expr } = parseOperand(st.mn, st.operand);
-          if (t.rel) {
+          const mn = st.mn!, t = T[mn];
+          const op = parseOperand(mn, st.operand!);
+          let mode = op.mode;
+          const expr = op.expr ?? '';
+          if (t.rel !== undefined) {
             if (mode !== 'addr') fail(`${st.mn} needs a label`);
             const { v } = ev(expr), d = v - (pc + 2);
             if (final && (d < -128 || d > 127)) fail(`branch out of range (${d} bytes); use a jmp`);
@@ -196,19 +211,20 @@ export function assemble(source, { include = () => null, file = 'main.s' } = {})
             if (!final) {
               const r = evaluate(expr, ctx), zp = !r.unknown && r.v >= 0 && r.v < 256;
               const sfx = mode === 'addr' ? '' : mode.slice(3);
-              st.mode = zp && t['zp' + sfx] !== undefined ? 'zp' + sfx : 'abs' + sfx;
-              if (t[st.mode] === undefined) fail(`${st.mn} has no ${mode === 'addr' ? 'absolute' : 'indexed ,' + sfx} mode`);
+              st.mode = zp && t[('zp' + sfx) as Mode] !== undefined ? 'zp' + sfx : 'abs' + sfx;
+              if (t[st.mode as Mode] === undefined) fail(`${st.mn} has no ${mode === 'addr' ? 'absolute' : 'indexed ,' + sfx} mode`);
             }
-            mode = st.mode;
+            mode = st.mode!;
           }
-          if (t[mode] === undefined) fail(`${st.mn} does not support this addressing mode`);
-          const size = SIZE[mode];
+          const code = t[mode as Mode];
+          if (code === undefined) fail(`${st.mn} does not support this addressing mode`);
+          const size = SIZE[mode as Mode];
           let v = 0;
           if (size > 1) {
             v = ev(expr).v;
             if (final && size === 2 && (v < -128 || v > 255)) fail(`operand ${v} does not fit in a byte`);
           }
-          out.push(t[mode]); if (size > 1) out.push(v & 0xff); if (size > 2) out.push((v >> 8) & 0xff);
+          out.push(code!); if (size > 1) out.push(v & 0xff); if (size > 2) out.push((v >> 8) & 0xff);
           pc += size;
         }
       } catch (e) {

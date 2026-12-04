@@ -4,14 +4,14 @@
 import fs from 'fs';
 import http from 'http';
 import { ethers } from 'ethers';
-import { Console } from '../web/src/console.js';
-import { playHeadless, dropHeadless } from '../web/src/autopilot.js';
-import { Trace } from '../web/src/prover.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { playHeadless, dropHeadless } from '../src/lib/engine/autopilot.ts';
+import { Trace } from '../src/lib/engine/prover.ts';
 
 const env = process.env;
 const provider = new ethers.JsonRpcProvider(env.RPC || 'http://localhost:8545', undefined, { polling: true, pollingInterval: 1000 });
-const chain = JSON.parse(fs.readFileSync('web/assets/chain.json'));
-const abi = JSON.parse(fs.readFileSync('web/assets/arcade.abi.json'));
+const chain = JSON.parse(fs.readFileSync('public/assets/chain.json'));
+const abi = JSON.parse(fs.readFileSync('public/assets/arcade.abi.json'));
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const referee = env.REFEREE_KEY ? new ethers.Wallet(env.REFEREE_KEY, provider) : await provider.getSigner(3);
 const cheater = !!env.FORK_DEMO;

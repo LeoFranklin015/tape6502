@@ -19,8 +19,8 @@ games/build/%.bin: games/%.s games/console.inc games/console.cfg
 	mkdir -p games/build && ca65 $< -o games/build/$*.o && ld65 -C games/console.cfg games/build/$*.o -o $@
 
 web-assets: netlist/cpu.tape.json $(CARTS)
-	mkdir -p web/assets/games && cp netlist/cpu.tape.json $(CARTS) web/assets/ && cp games/template.s games/console.inc web/assets/games/
-	cd contracts && $(FORGE) build >/dev/null && node -e "for(const n of ['Tape6502Arcade','Tape6502Cartridges'])require('fs').writeFileSync('../web/assets/'+(n==='Tape6502Arcade'?'arcade':'store')+'.abi.json',JSON.stringify(require('./out/'+n+'.sol/'+n+'.json').abi))"
+	mkdir -p public/assets/games && cp netlist/cpu.tape.json $(CARTS) public/assets/ && cp games/template.s games/console.inc public/assets/games/
+	cd contracts && $(FORGE) build >/dev/null && node -e "for(const n of ['Tape6502Arcade','Tape6502Cartridges'])require('fs').writeFileSync('../public/assets/'+(n==='Tape6502Arcade'?'arcade':'store')+'.abi.json',JSON.stringify(require('./out/'+n+'.sol/'+n+'.json').abi))"
 
 build/klaus: test/klaus.c build/tape_step.h
 	gcc -O1 -Ibuild -o $@ test/klaus.c
@@ -45,7 +45,7 @@ test: build/run_cart $(CARTS)
 	node test/climber-bot.mjs
 	node test/mcp.mjs
 
-# Ask the taped-out circuit (web/assets/chain.json) to compute cycles and compare bit for bit
+# Ask the taped-out circuit (public/assets/chain.json) to compute cycles and compare bit for bit
 test-chain:
 	RPC=$${RPC:-http://localhost:8545} node test/onchain-step.mjs
 

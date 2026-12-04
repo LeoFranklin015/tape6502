@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tape6502: a 6502 built from TapeOut gates</title>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="dieshot.css">
+</head>
+<body>
+<header class="top"><a class="mark" href="./dieshot.html">TAPE6502</a>
+  <nav><a href="../play.html">Arcade</a><a href="../studio.html">Studio</a><a href="#referee">How it works</a></nav></header>
+<main class="hero">
+  <div class="copy">
+    <h1>Play a fighting game on 3,121 TapeOut&nbsp;gates.</h1>
+    <p>The 6502, the CPU of the NES and Apple II, rebuilt as a TapeOut netlist and running gate by gate in your browser. Any tournament score can be challenged and settled on X Layer by executing one step of this circuit.</p>
+    <div class="ctas"><a class="pad-btn" href="../play.html">Play NAND Fighter</a><a class="sub" href="../studio.html">Write a cartridge</a></div>
+    <dl class="marks">
+      <div><dt>NAND</dt><dd>2,978</dd></div><div><dt>Latch</dt><dd>143</dd></div>
+      <div><dt>Cycles here</dt><dd id="cyc">0</dd></div><div><dt>NAND evals</dt><dd id="ev">0</dd></div>
+    </dl>
+  </div>
+  <figure class="die-wrap">
+    <canvas id="die" aria-hidden="true"></canvas>
+    <canvas id="screen" width="256" height="256" aria-label="NAND Fighter running live on the gate-level 6502"></canvas>
+    <span class="etch">TAPE6502 · REV A · MMXXVI</span>
+    <span class="legend"><i class="n"></i>NAND switching <i class="l"></i>Latch high</span>
+  </figure>
+</main>
+<section class="next" id="referee">
+  <h2>When a score is challenged, the chain runs one cycle.</h2>
+  <p>The claimant and the challenger halve the disputed range until a single CPU step is left. X Layer executes that step on the TapeOut circuit and pays the bond to whoever was right. Running today on an X Layer mainnet fork; mainnet is next.</p>
+  <div class="bisect"><div class="track"><i id="win"></i></div><div class="ends"><span id="lo">cycle 0</span><span id="mid">disputed range</span><span id="hi">60,000</span></div></div>
+</section>
+<script type="module" src="dieshot.js"></script>
+</body>
+</html>

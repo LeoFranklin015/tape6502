@@ -1,8 +1,8 @@
 // 2-player modes: player 2's keys take over the chip's side, presses from both players in the same instant both land,
 // the match ends normally, and 2-player matches never score.
 import fs from 'fs';
-import { Console } from '../web/src/console.js';
-import { assemble } from '../web/src/asm.js';
+import { Console } from '../src/lib/engine/console.ts';
+import { assemble } from '../src/lib/engine/asm.ts';
 const chip = JSON.parse(fs.readFileSync('netlist/cpu.tape.json'));
 const build = (n) => { const r = assemble(fs.readFileSync(`games/${n}.s`, 'utf8'), { include: (f) => fs.readFileSync(`games/${f}`, 'utf8') }); if (r.errors.length) throw new Error(JSON.stringify(r.errors)); return r.bytes; };
 const run = (m, n) => { for (let d = 0; d < n; d += 500) { m.pump(); m.run(500); } };

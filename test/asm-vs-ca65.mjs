@@ -1,6 +1,6 @@
-// The in-browser assembler (web/src/asm.js) must produce the same bytes as ca65/ld65 for every cartridge.
+// The in-browser assembler (src/lib/engine/asm.ts) must produce the same bytes as ca65/ld65 for every cartridge.
 import fs from 'fs';
-import { assemble } from '../web/src/asm.js';
+import { assemble } from '../src/lib/engine/asm.ts';
 
 let fail = 0;
 for (const name of ['snake', 'rain', 'stack', 'fight', 'template', 'breaker', 'invaders', 'maze', 'volley', 'tanks', 'four', 'reversi', 'climber']) {
