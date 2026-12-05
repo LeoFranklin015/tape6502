@@ -78,6 +78,11 @@ export class Arcade {
     const rc = (await (await a.claim(entry.id, c.score, c.events, c.machine, c.scoreLeaf, c.proof, { value: t.bond })).wait())!;
     return { claimId: Number(Arcade.event(a, rc, 'Claimed').args.claimId), score: c.score };
   }
+  async credit(address: string): Promise<bigint> { return this.read.credit(address); }
+  /** After the end and the challenge window: settle pending claims and pay the prize. Anyone can call it. */
+  async finalize(w: Wallet, id: number): Promise<void> { await (await this.signed(w).finalize(id)).wait(); }
+  /** Pay out returned bonds and prizes credited to this wallet. */
+  async withdraw(w: Wallet): Promise<void> { await (await this.signed(w).withdraw()).wait(); }
   /** Our turn in a bisection: post the machine hash at the midpoint of the disputed range. */
   async defend(w: Wallet, prover: Prover, c: ClaimRow): Promise<void> {
     const mid = Math.floor((c.lo + c.hi) / 2);

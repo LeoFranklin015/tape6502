@@ -7,6 +7,8 @@ const provider = new ethers.JsonRpcProvider(process.env.RPC || 'http://localhost
 const chain = JSON.parse(fs.readFileSync('public/assets/chain.json'));
 const load = (n) => JSON.parse(fs.readFileSync(`contracts/out/${n}.sol/${n}.json`));
 const [owner, dev, alice, bob] = await Promise.all([0, 1, 2, 3].map((i) => provider.getSigner(i)));
+// Anvil's well-known keys carry EIP-7702 sweeper delegations on mainnet; clear them so payouts stay put.
+for (const s of [owner, dev, alice, bob]) await provider.send('anvil_setCode', [await s.getAddress(), '0x']);
 const deploy = async (a, s, ...args) => (await new ethers.ContractFactory(a.abi, a.bytecode.object, s).deploy(...args)).waitForDeployment();
 const expectRevert = async (p, why) => { try { await (await p).wait(); } catch (e) { if (!String(e.shortMessage || e.message).includes(why)) throw e; return; } throw new Error(`expected revert: ${why}`); };
 const ok = (c, msg) => { if (!c) throw new Error(msg); console.log('  ok', msg); };
@@ -30,9 +32,9 @@ await expectRevert(store.connect(bob).buy(0, { value: price }), 'sold out');
 ok((await store.balanceOf(0, alice)) === 1n && (await store.cart(0)).sold === 2n, 'two sales, supply cap of 2 enforced');
 const devCredit = await store.credit(dev), feeCredit = await store.credit(owner);
 ok(devCredit === price * 2n * 85n / 100n && feeCredit === price * 2n * 15n / 100n, `split ${ethers.formatEther(devCredit)} OKB developer / ${ethers.formatEther(feeCredit)} OKB platform`);
+const before = await provider.getBalance(dev);
 const wr = await (await store.connect(dev).withdraw()).wait();
-const before = await provider.getBalance(dev, wr.blockNumber - 1);
-ok((await provider.getBalance(dev, wr.blockNumber)) - before + wr.gasUsed * wr.gasPrice === devCredit && (await store.credit(dev)) === 0n, 'developer withdrew earnings');
+ok((await provider.getBalance(dev)) - before + wr.gasUsed * wr.gasPrice === devCredit && (await store.credit(dev)) === 0n, 'developer withdrew earnings');
 
 await (await store.connect(alice).transfer(0, await bob.getAddress(), 1)).wait();
 ok((await store.balanceOf(0, alice)) === 0n && (await store.balanceOf(0, bob)) === 2n, 'cartridge resold / transferred');

@@ -66,6 +66,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
     const p: Player = new Player({
       canvas: canvas.current, chip, twoPlayer,
       onState: (st) => { setState(st); if (st.mode === 'playing') setHeld(false); },
+      onRelease: () => setHeld(false),
       onStats: (s) => {
         if (scoreEl.current) scoreEl.current.textContent = String(s.score);
         if (cyclesEl.current) cyclesEl.current.textContent = formatCount(s.cycles);
@@ -129,7 +130,7 @@ export function GamePlayer({ cart, log, lines, embed = false, notice, onGameOver
   const Box = embed ? Fragment : 'div';
   const attract = state.mode !== 'playing' && !state.over;
   const overlay = state.over
-    ? <div>Game over, score <b>{overScore}</b><br />{held ? t('Submit your score to the tournament below', '在下方向锦标赛提交分数') : t('Press Space or tap Start to play again', '按空格键或开始键再玩一次')}</div>
+    ? <div>Game over, score <b>{overScore}</b><br />{held ? t('Submit your score in the tournament card', '在锦标赛卡片中提交分数') : t('Press Space or tap Start to play again', '按空格键或开始键再玩一次')}</div>
     : attract ? <span>{notice ?? (embed ? t('Tap to play', '点击游玩') : t('Press Start or Space to play', '按开始键或空格键开始'))}</span> : null;
 
   return (

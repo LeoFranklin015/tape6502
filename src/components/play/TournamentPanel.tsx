@@ -37,13 +37,13 @@ interface Props {
   initial?: { t: TournamentInfo; now: number };
 }
 
-interface Snapshot { t: TournamentInfo; rows: ClaimRow[]; now: number; tries: { left: number; max: number } | null }
+interface Snapshot { t: TournamentInfo; rows: ClaimRow[]; now: number; tries: { left: number; max: number } | null; credit: bigint }
 
 export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, link, initial }: Props) {
   const { wallet, connect } = useWallet();
   const { t: tr } = useLang();
   const [entry, setEntry] = useState<Entry | null>(null);
-  const [busy, setBusy] = useState<'' | 'enter' | 'submit' | 'cheat'>('');
+  const [busy, setBusy] = useState<'' | 'enter' | 'submit' | 'cheat' | 'finalize' | 'withdraw'>('');
   const prover = useRef<Prover | null>(null);
   const defending = useRef(false);
   const watch = useRef<{ id: number; st: number } | null>(null);
@@ -52,8 +52,10 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
   const load = useCallback(async (): Promise<Snapshot> => {
     const a = arcade!;
     const [t, now] = await Promise.all([a.tournament(tid), a.now()]);
-    const [rows, tries] = await Promise.all([a.claims(t, now), address ? a.triesLeft(tid, address) : Promise.resolve(null)]);
-    return { t, rows, now, tries };
+    const [rows, tries, credit] = await Promise.all([
+      a.claims(t, now), address ? a.triesLeft(tid, address) : Promise.resolve(null), address ? a.credit(address) : Promise.resolve(0n),
+    ]);
+    return { t, rows, now, tries, credit };
   }, [arcade, tid, address]);
   const { data, error, refresh } = usePoll(arcade ? load : null, 3000, [load]);
 
@@ -68,6 +70,7 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
         arcade.defend(wallet, getProver(), c).catch((e) => log(`Dispute answer failed: ${errText(e)}`, 'bad')).finally(() => { defending.current = false; });
       }
       const w = watch.current;
+      if (w && w.id === c.id && w.st === 0) { w.st = -1; log(`The cheater claimed ${c.score} (claim #${c.id}). The referee replays it and disputes it if it is wrong.`, 'bad'); }
       if (w && w.id === c.id && c.st >= 3 && w.st !== c.st) {
         w.st = c.st;
         log(`Referee settled claim #${c.id}: ${c.st === 4 ? 'rejected. The disputed cycle was executed by the TapeOut circuit and the cheater lost the bond' : 'verified'}.`, c.st === 4 ? 'ok' : '');
@@ -107,16 +110,41 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
     setBusy('cheat');
     log('A cheater bot is playing a real game and will claim a fake score...');
     try {
-      const r = await (await fetch('/demo/cheat', { method: 'POST', body: JSON.stringify({ tid }) })).json() as { real: number; claimed: number; claimId: number };
-      log(`Cheater really scored ${r.real} but claimed ${r.claimed} (claim #${r.claimId}). Watch the referee.`, 'bad');
-      watch.current = { id: r.claimId, st: 0 };
+      const res = await fetch('/demo/cheat', { method: 'POST', body: JSON.stringify({ tid }) });
+      if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+      const r = await res.json() as { next: number };
+      watch.current = { id: r.next, st: 0 };
     } catch (e) { log(`Cheater failed: ${errText(e)}`, 'bad'); }
+    setBusy('');
+  };
+
+  const finalize = async () => {
+    if (!arcade) return;
+    setBusy('finalize');
+    try {
+      await arcade.finalize(await connect(), tid);
+      log('Tournament finalized: pending scores are verified, bonds returned and the prize credited to the winner.', 'ok');
+      refresh();
+    } catch (e) { log(`Finalize failed: ${errText(e)}`, 'bad'); }
+    setBusy('');
+  };
+
+  const withdraw = async () => {
+    if (!arcade) return;
+    setBusy('withdraw');
+    try {
+      await arcade.withdraw(await connect());
+      log(`Withdrew ${ethers.formatEther(data?.credit ?? 0n)} OKB to your wallet.`, 'ok');
+      refresh();
+    } catch (e) { log(`Withdraw failed: ${errText(e)}`, 'bad'); }
     setBusy('');
   };
 
   const t = data?.t ?? initial?.t;
   const now = data?.now ?? initial?.now ?? 0;
   const open = !!t && !t.finalized && t.end > now;
+  const settle = !!data && !data.t.finalized && now >= data.t.end + data.t.challengeWindow;
+  const disputed = !!data?.rows.some((r) => r.st === 2);
   const me = address?.toLowerCase();
   const scored = data?.rows.filter((r) => r.st !== 4).length ?? 0;
   return (
@@ -136,7 +164,9 @@ export function TournamentPanel({ arcade, tid, game, log, run, onEntry, onDone, 
           {!entry && <button type="button" id="enter" className="btn btn-1" onClick={enter} disabled={!open || busy !== '' || (data?.tries?.left ?? 1) <= 0}>{busy === 'enter' ? tr('Entering…', '正在报名…') : open || !t ? tr('Enter tournament (free)', '报名锦标赛（免费）') : tr('Tournament closed', '锦标赛已结束')}</button>}
           {entry && run && <button type="button" className="btn btn-1" onClick={submit} disabled={busy !== ''}>{busy === 'submit' ? tr('Submitting…', '正在提交…') : tr(`Submit score ${run.score}`, `提交分数 ${run.score}`)}</button>}
           {entry && !run && <p className="hint">{tr(`Entry #${entry.id} is live: play the run in the console.`, `报名 #${entry.id} 已生效：请在控制台中完成本局。`)}</p>}
-          {isFork(CHAIN) && <button type="button" className="btn btn-2 btn-s" onClick={cheat} disabled={busy !== ''}>{tr('Send a cheater', '派出作弊者')}</button>}
+          {settle && <button type="button" className="btn btn-2 btn-s" onClick={finalize} disabled={busy !== '' || disputed} title={disputed ? tr('A dispute is still open', '仍有争议未结束') : undefined}>{busy === 'finalize' ? tr('Finalizing…', '正在结算…') : tr('Finalize and pay out', '结算并发放奖金')}</button>}
+          {!!data?.credit && <button type="button" className="btn btn-2 btn-s" onClick={withdraw} disabled={busy !== ''}>{busy === 'withdraw' ? tr('Withdrawing…', '正在提取…') : tr(`Withdraw ${ethers.formatEther(data.credit)} OKB`, `提取 ${ethers.formatEther(data.credit)} OKB`)}</button>}
+          {open && isFork(CHAIN) && <button type="button" className="btn btn-2 btn-s" onClick={cheat} disabled={busy !== ''}>{tr('Send a cheater', '派出作弊者')}</button>}
         </div>
         <p className="hint">
           {wallet ? `${wallet.kind}: ${short(wallet.address)}${data?.tries ? ` · ${data.tries.left} of ${data.tries.max} entries left` : ''}` : tr('Entry is free; you pay only gas. Scores need OKX Wallet or another wallet on X Layer.', '报名免费，只需支付 gas。提交分数需要 OKX 钱包或其他 X Layer 钱包。')}

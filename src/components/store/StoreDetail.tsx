@@ -1,7 +1,7 @@
 'use client';
 // One on-chain cartridge: play its ROM straight from the store contract, buy a copy and see its tournaments.
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { ethers } from 'ethers';
 import { GameStation } from '@/components/play/GameStation';
 import { HelpTabs } from '@/components/play/HelpTabs';
@@ -28,6 +28,9 @@ export function StoreDetail({ id, seed }: { id: number; seed?: { cart: CartSeed;
     if (!chain) return;
     chain.store.cart(id, me).then(setCart, (e) => setErr(errText(e)));
   }, [chain, id, me]);
+  // A purchase may connect the wallet first, so the callback must read the latest address, not the one at render.
+  const latest = useRef(refresh);
+  useEffect(() => { latest.current = refresh; }, [refresh]);
   useEffect(() => {
     if (!chain) return;
     if (seed) { refresh(); return; }
@@ -54,7 +57,7 @@ export function StoreDetail({ id, seed }: { id: number; seed?: { cart: CartSeed;
           <div><dt><T k="aPrice">Price</T></dt><dd className="mono">{formatPrice(cart.price)}</dd></div>
           <div><dt><T k="sold">Sold</T></dt><dd className="mono">{cart.sold}{cart.supply ? ` / ${cart.supply}` : ''}</dd></div>
         </dl>
-        <div className="actions">{chain ? <BuyButton store={chain.store} cart={cart} onBought={refresh} onError={setErr} /> : <div className="skel skel-btn" />}</div>
+        <div className="actions">{chain ? <BuyButton store={chain.store} cart={cart} onBought={() => latest.current()} onError={setErr} /> : <div className="skel skel-btn" />}</div>
         <p className="hint">{t('85% of every sale goes straight to the developer; 15% funds the arcade. The ROM is stored on X Layer: ', '每笔销售的 85% 直接归开发者，15% 用于街机运营。ROM 存储在 X Layer 上：')}<span className="mono">{cart.romSize.toLocaleString()}</span> {t('bytes', '字节')}, <a href={addressUrl(CHAIN.store!)} target="_blank" rel="noopener">{t('store contract', '商店合约')}</a>.</p>
         {err && <p className="hint bad">{err}</p>}
       </div>

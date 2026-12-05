@@ -34,13 +34,29 @@ function decodeEvents(hex) {
   return out;
 }
 
+// Public X Layer RPCs serve at most 100 blocks of logs per query, so find a claim's block by its timestamp first.
+const claimLogs = new Map();
+async function claimLog(id, at) {
+  if (claimLogs.has(id)) return claimLogs.get(id);
+  const tip = await provider.getBlockNumber();
+  let lo = chain.arcadeBlock || 0, hi = tip;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if ((await provider.getBlock(mid)).timestamp < at) lo = mid + 1; else hi = mid;
+  }
+  const [l] = await arcade.queryFilter(arcade.filters.Claimed(null, id), lo, Math.min(lo + 99, tip));
+  if (l) claimLogs.set(id, l);
+  return l;
+}
+
 async function tick() {
-  const logs = await arcade.queryFilter(arcade.filters.Claimed(), chain.arcadeBlock || 0);
-  for (const l of logs) {
-    const id = Number(l.args.claimId);
+  const n = Number(await arcade.claimCount());
+  for (let id = 0; id < n; id++) {
     const c = await arcade.claims(id);
     const status = Number(c.status);
     if (status === 1 && !checked.has(id)) {
+      const l = await claimLog(id, Number(c.claimedAt));
+      if (!l) continue;
       checked.add(id);
       const entry = await arcade.entries(c.entryId);
       const honest = new Trace(chip, await cartOf(Number(entry.tid)), Number(entry.seed), decodeEvents(l.args.events));
@@ -101,7 +117,10 @@ if (cheater) {
       const chunks = []; for await (const c of req) chunks.push(c);
       const tid = Number(JSON.parse(Buffer.concat(chunks).toString() || '{}').tid ?? chain.tournamentId);
       if (!Number.isInteger(tid) || tid < 0 || tid >= Number(await arcade.tournamentCount())) throw new Error('no such tournament');
-      const r = await cheat(tid); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); }
+      // Playing the run takes a while, so answer at once with the claim id the cheater will get.
+      const next = Number(await arcade.claimCount());
+      res.writeHead(202, { 'content-type': 'application/json' }); res.end(JSON.stringify({ next }));
+      cheat(tid).catch((e) => log('demo cheater failed', e.shortMessage || e.message)); }
     catch (e) { res.writeHead(500); res.end(e.message); }
   }).listen(8090, () => log('demo cheater listening on :8090'));
 }

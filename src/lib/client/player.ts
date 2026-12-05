@@ -24,6 +24,8 @@ export interface PlayerOptions {
   onState(s: PlayerState): void;
   /** Called once when a game ends. Return true to stop the clock (a tournament run waiting to be submitted). */
   onGameOver?(run: Run): boolean | void;
+  /** Called when a held run has been submitted and Space may start a new game. */
+  onRelease?(): void;
   /** Whether 2-player mode is on, for menu cartridges that pick the player count on boot. */
   twoPlayer?(): boolean;
 }
@@ -89,7 +91,7 @@ export class Player {
   }
 
   /** Lets Space continue after a held tournament run has been submitted. */
-  release(): void { this.hold = false; }
+  release(): void { this.hold = false; this.o.onRelease?.(); }
 
   run(): Run { const m = this.machine; return { seed: m.seed, events: m.events.slice(), cycles: m.cycle, score: m.score }; }
 
