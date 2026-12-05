@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { T, useLang } from '@/lib/client/i18n';
+import { WalletButton } from './WalletButton';
 
 const NAV = [
   { href: '/games', k: 'navGames', en: 'Games' },
@@ -29,6 +30,7 @@ export function SiteHeader() {
             <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
             <button type="button" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')} lang="zh-CN">中文</button>
           </div>
+          <WalletButton />
         </div>
       </div>
     </header>

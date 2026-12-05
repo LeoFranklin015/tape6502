@@ -37,6 +37,14 @@ p,li,figcaption{text-wrap:pretty}
 .top nav{display:flex;gap:var(--s3);font-size:var(--t1)}
 .top nav a,.foot nav a{text-decoration:none;color:var(--text2);transition:color .15s}.top nav a:hover,.foot nav a:hover{color:var(--text)}
 .top-end{margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
+.wallet{position:relative;display:flex}
+.wallet-btn{border:1px solid var(--accent);color:var(--accent);background:transparent;font-weight:600}.wallet-btn:hover{background:var(--accent);color:var(--on-accent)}
+.wallet-err{position:absolute;right:0;top:calc(100% + 8px);width:max-content;max-width:280px;padding:10px 12px;border-radius:8px;background:var(--raise);border:1px solid var(--line2);font-size:var(--t1);color:var(--text);z-index:20}
+.wallet-on{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:6px;font-size:var(--t1)}
+.wallet-dot{width:8px;height:8px;border-radius:50%;background:#2fb3a6;box-shadow:0 0 0 3px rgba(47,179,166,.2)}
+.wallet-net{color:var(--text2)}.wallet-addr{font-family:var(--mono)}
+.play-help{width:100%;max-width:400px;padding:var(--s2) var(--s3);border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.03);font-size:var(--t1);line-height:1.5;color:var(--text2)}
+.play-help p{margin:0}.play-help-h{color:var(--text);margin-bottom:6px!important;display:flex;align-items:center;gap:8px}.play-help-s{margin-top:6px!important}
 .lang{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
 .lang button{height:38px;padding:0 12px;font:400 var(--t1)/1 var(--mono);color:var(--text2)}
 .lang button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
@@ -144,6 +152,7 @@ main>section:not(.hero)>.wrap{padding-top:var(--s6);padding-bottom:var(--s6)}
   .top-in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;row-gap:4px}
   .top nav{order:3;width:100%;overflow-x:auto;gap:var(--s3);padding:4px 0;scrollbar-width:none}
   .top nav a{white-space:nowrap;padding:8px 0}
+  .wallet-net{display:none}
   .cpu,.build{grid-template-columns:1fr}
 }
 @media (max-width:900px){
@@ -154,7 +163,8 @@ main>section:not(.hero)>.wrap{padding-top:var(--s6);padding-bottom:var(--s6)}
 }
 @media (max-width:600px){
   :root{--t5:2rem;--t6:2.5rem}
-  .top-end .btn{display:none}
+  .top-end .btn:not(.wallet-btn){display:none}
+  .wallet-btn{height:38px;padding:0 12px}
   .meter dl,.run-facts{grid-template-columns:1fr 1fr}
   .meter dd{font-size:var(--t4)}
   .run{padding:var(--s2)}

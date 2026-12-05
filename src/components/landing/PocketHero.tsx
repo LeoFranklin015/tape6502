@@ -5,6 +5,7 @@ import { mountPocket, fmt, type Pocket, type PocketFrame } from '@/lib/client/po
 import { T, useLang } from '@/lib/client/i18n';
 import { TITLES } from '@/lib/engine/carts';
 import { useSpeed } from './speed';
+import { HELP } from '@/lib/games';
 
 export function PocketHero() {
   const root = useRef<HTMLDivElement>(null);
@@ -40,11 +41,16 @@ export function PocketHero() {
   }, [report]);
 
   const flip = (to = !flippedRef.current) => { flippedRef.current = to; setFlipped(to); body.current?.style.removeProperty('--ry'); };
+  const stage = useRef<HTMLDivElement>(null);
+  const [touch, setTouch] = useState(false);
   const playHere = () => {
     flip(false);
     const p = pocket.current; if (!p) return;
+    setTouch(!matchMedia('(hover:hover) and (pointer:fine)').matches);
     p.play(p.cart);
     root.current?.querySelector<HTMLElement>('[data-screen]')?.focus({ preventScroll: true });
+    const r = stage.current?.getBoundingClientRect();
+    if (r && (r.top < 0 || r.bottom > innerHeight)) stage.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
   return (
@@ -54,15 +60,22 @@ export function PocketHero() {
           <h1>Tape6502 Pocket</h1>
           <p className="lead"><T k="heroLine">A handheld whose CPU is 2,978 NAND gates. X Layer settles every score.</T></p>
           <div className="ctas">
-            <button type="button" className="btn btn-1" onClick={playHere}><T k="play">Play it now</T></button>
+            <button type="button" className="btn btn-1" onClick={playHere}>{playing ? t('Restart the game', '重新开始') : t('Play it now', '立即游玩')}</button>
             <a className="btn btn-2" href="#tournaments"><T k="watch">Watch a dispute</T></a>
           </div>
         </div>
-        <div className="stage">
+        <div className="stage" ref={stage}>
           <div className={`pk${landing ? ' is-landing' : ''}${flipped ? ' is-flipped' : ''}${playing ? ' is-playing' : ''}`}>
             <div className="pk-shadow" />
             <div ref={root} className="pk-root" />
           </div>
+          {playing && (
+            <div className="play-help" role="status">
+              <p className="play-help-h"><span className="live" aria-hidden="true" />{t('You are playing', '正在游玩')} <b>{TITLES[frame.cart] ?? ''}</b></p>
+              <p>{touch ? t('Use the d-pad and the A and B buttons on the Pocket.', '使用掌机上的方向键和 A、B 键。') : (HELP[frame.cart]?.hint ?? t('Arrow keys or WASD to move, Space for action.', '方向键或 WASD 移动，空格键操作。'))}</p>
+              {!touch && <p className="play-help-s">{t('Press Esc to go back to the demo.', '按 Esc 返回演示。')}</p>}
+            </div>
+          )}
           <button type="button" className="btn btn-2 btn-s flip" onClick={() => flip()}>
             {flipped ? t('Turn it back to the screen', '翻回屏幕一面') : t('Turn it over to see the gates switch', '翻到背面，看逻辑门翻转')}
           </button>
