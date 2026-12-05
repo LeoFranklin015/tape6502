@@ -1,75 +1,324 @@
-# Tape6502
+<p align="center">
+  <img src="docs/img/wordmark.png" alt="Tape6502" width="640">
+</p>
 
-A MOS 6502 (the CPU of the NES, Apple II and C64) built only from TapeOut NAND gates and LATCH cells, sized to tape out as a single circuit on X Layer, plus a browser console that runs games on that exact netlist gate by gate.
+<p align="center">
+  <b>Unruggable arcade games, from the gates up.</b><br>
+  A real MOS 6502 built from 2,978 TapeOut NAND gates, taped out on X Layer mainnet, refereeing cheat-proof game tournaments.
+</p>
+
+<p align="center">
+  <a href="https://tape6502.leofranklin.me"><b>Live app</b></a> ·
+  <a href="https://youtu.be/0WVdeu97tyw"><b>Demo video</b></a> ·
+  <a href="https://www.oklink.com/x-layer/address/0x7fb561c16e62d0135e366e2a0e38351979af1b0d"><b>Processor on X Layer</b></a> ·
+  <a href="DEVKIT.md"><b>Developer kit</b></a>
+</p>
+
+<p align="center">
+  <img alt="X Layer mainnet" src="https://img.shields.io/badge/X%20Layer-mainnet%20(196)-e3b341?style=flat-square">
+  <img alt="TapeOut circuit #1" src="https://img.shields.io/badge/TapeOut-circuit%20%231-e3b341?style=flat-square">
+  <img alt="Gates" src="https://img.shields.io/badge/netlist-2%2C978%20NAND%20%2B%20143%20LATCH-2d2b31?style=flat-square">
+  <img alt="Klaus test" src="https://img.shields.io/badge/Klaus%206502%20test-passing-2fb3a6?style=flat-square">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-black?style=flat-square">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square">
+</p>
+
+<p align="center">
+  <img src="docs/img/home.png" alt="Tape6502 Pocket landing page" width="900">
+</p>
+
+---
+
+## Table of contents
+
+- [Why Tape6502](#why-tape6502)
+- [What it does](#what-it-does)
+- [How a score is proven](#how-a-score-is-proven)
+- [Deployed on X Layer mainnet](#deployed-on-x-layer-mainnet)
+- [How it uses TapeOut](#how-it-uses-tapeout)
+- [Architecture](#architecture)
+- [The chip](#the-chip)
+- [The console](#the-console)
+- [Build with an AI agent (MCP)](#build-with-an-ai-agent-mcp)
+- [Getting started](#getting-started)
+- [Testing and verification](#testing-and-verification)
+- [Repository layout](#repository-layout)
+- [Business model](#business-model)
+- [Roadmap](#roadmap)
+
+---
+
+## Why Tape6502
+
+Every online game with prize money has the same flaw: **the server decides the score, and nobody else can check it.** Studios can change the rules, edit the leaderboard, or let bots win, and players have no way to prove anything.
+
+Tape6502 moves the referee into hardware that lives on chain. The console's CPU is a real 6502, synthesized to NAND gates and **taped out on X Layer as a single TapeOut circuit**. The browser runs games on that exact netlist, gate by gate. When a score is disputed, the disagreement is narrowed down to **one clock cycle**, and X Layer executes that cycle on the taped-out circuit to decide who is right.
+
+No server, operator or admin key decides the result. The circuit decides, and anyone can check it.
+
+> This 8-bit arcade is the floor, not the ceiling. Any game whose rules run on a verifiable chip can be settled the same way: prize games, esports and skill-based competitions.
+
+## What it does
+
+| | |
+|---|---|
+| **Play** | 13 original cartridges (fighting, paddle and tank duels, Connect Four, Reversi, a platform climber, brick breaker, invaders, maze chase, falling blocks, Snake and more), five of them two-player, all running on the gate-level CPU in the browser. |
+| **Tournaments** | Free entry with a chain-chosen seed, bonded score claims, a 10-minute challenge window, bisection disputes settled by one on-chain cycle, and OKB prizes paid by the contract. |
+| **Sponsor** | Anyone can open a prize cup on any published cartridge and fund it in OKB. |
+| **Store** | Cartridge ROMs are stored on chain and sold with a fixed price and supply; 85% of every sale goes to the developer. |
+| **Studio** | Write 6502 assembly in the browser, assemble it (byte-identical to ca65), run it on the gate-level chip, and publish it to the store with your wallet. |
+| **AI agents** | A per-wallet MCP server lets Claude, ChatGPT, Cursor or Claude Code write, test and submit cartridges. The developer signs every listing. |
+| **Pocket** | A 3D handheld on the landing page. Flip it over to watch the NAND gates switch live. |
+| **Share** | Game pages, X player cards and a compact `/embed/<id>` player for iframes. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/games.png" alt="Games"></td>
+    <td width="50%"><img src="docs/img/tournament.png" alt="NAND Fighter Cup #1"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>13 cartridges, all running on the taped-out netlist</sub></td>
+    <td align="center"><sub>NAND Fighter Cup #1, live on X Layer mainnet</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/img/store.png" alt="On-chain cartridge store"></td>
+    <td width="50%"><img src="docs/img/studio.png" alt="Studio"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>On-chain cartridge store</sub></td>
+    <td align="center"><sub>Studio: write, assemble and run 6502 code in the browser</sub></td>
+  </tr>
+</table>
+
+## How a score is proven
+
+A run is fully deterministic from `(cartridge, seed, key events by cycle)`, so any score can be replayed by anyone. Scores are **optimistic claims** that the chip itself settles:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Player
+    participant A as Tape6502Arcade
+    participant R as Challenger / referee bot
+    participant C as TapeOut circuit #1
+    P->>A: enter(tournament)
+    A-->>P: seed from chain state (cannot be chosen in advance)
+    Note over P: plays in the browser on the same netlist
+    P->>A: claim(score, key events, final machine hash, Merkle proof) + bond
+    R->>R: replays the run gate by gate
+    alt score is wrong
+        R->>A: challenge(claim) + equal bond
+        loop about 20 rounds for a 1M-cycle game
+            P->>A: postMid(mid-point machine hash)
+            R->>A: pickSide(agree / disagree)
+        end
+        R->>A: proveStep(pre-state, events, memory proof)
+        A->>C: step(state, inputs): one CPU cycle on chain
+        C-->>A: next state
+        A->>A: loser forfeits bond
+    end
+    P->>A: finalize, then withdraw prize and bond
+```
+
+1. **`enter`** gives each run a seed taken from the chain, so nobody can practise a seed in advance.
+2. **`claim`** posts the score, the key events, a hash of the final machine (CPU state, cycle, inputs, Merkle root of the 64 KB memory) and a Merkle proof of the score bytes, plus a bond.
+3. During the challenge window anyone can **`challenge`** with an equal bond. The claimant posts mid-point machine hashes and the challenger agrees or disagrees (`postMid` / `pickSide`), halving the range each round.
+4. With one cycle left, **`proveStep`** executes it on the taped-out circuit's `step` and checks the memory read and write against the Merkle root. Whoever was wrong loses the bond. A party that stops answering loses on `timeout`.
+5. **`finalize`** pays the best unrejected score (minus a 5% platform fee) into `credit`, and **`withdraw`** pays it out.
+
+`tools/watchtower.mjs` is the referee bot: it replays every claim gate by gate, challenges wrong ones and plays out the dispute. Any player can also click **Verify this run** to replay their own run in the browser, and **Check this cycle on X Layer** to have the TapeOut circuit compute a cycle and compare it bit for bit.
+
+| Measured cost | Gas |
+|---|---|
+| Honest score claim | ~2.0M |
+| Final one-cycle `proveStep` | ~7.2M |
+
+## Deployed on X Layer mainnet
+
+Chain ID `196`. All addresses link to OKLink.
+
+| Component | Address |
+|---|---|
+| **Processor (TapeOut circuits contract)** | [`0x7fb561c16e62d0135e366e2a0e38351979af1b0d`](https://www.oklink.com/x-layer/address/0x7fb561c16e62d0135e366e2a0e38351979af1b0d) |
+| **Circuit ID** | `1` |
+| NAND / LATCH gate tokens | [`0xC828632530BD8dc20E4159FF79A13F2b418F7b9D`](https://www.oklink.com/x-layer/address/0xC828632530BD8dc20E4159FF79A13F2b418F7b9D) |
+| TapeOut factory | [`0x1f09daefa827f02cbb40967cc91b259763760761`](https://www.oklink.com/x-layer/address/0x1f09daefa827f02cbb40967cc91b259763760761) |
+| `Tape6502Arcade` (tournaments, disputes, prizes) | [`0x852dd106E3c8e8e64c55F31CB52426cf5863896a`](https://www.oklink.com/x-layer/address/0x852dd106E3c8e8e64c55F31CB52426cf5863896a) |
+| `Tape6502Cartridges` (on-chain store) | [`0x547C38A4F6BE450E61632C566E8DBCAc30BA83E6`](https://www.oklink.com/x-layer/address/0x547C38A4F6BE450E61632C566E8DBCAc30BA83E6) |
+| Tape-out transaction | [`0xf1a0229c…4402e56`](https://www.oklink.com/x-layer/tx/0xf1a0229cef3e793ba33764f205caf08416684225edb65660614957f5c4402e56) |
+
+The app reads these from [`public/assets/chain.json`](public/assets/chain.json).
+
+## How it uses TapeOut
+
+| TapeOut capability | Used for |
+|---|---|
+| **Processor + circuit tape-out** | The entire 6502 is one circuit (#1) on our own processor, created with `createCPU`, with the NAND and LATCH cells minted and the netlist taped out. |
+| **On-chain `step` execution** | `Tape6502Arcade.proveStep` calls the circuit's `step` to execute the single disputed cycle and settle the tournament claim. |
+| **NAND / LATCH transistors** | The netlist uses only TapeOut's two primitives: 2,978 NAND gates and 143 latches. |
+| **On-chain data in the browser** | "Check this cycle on X Layer" calls `step` from the player's browser through the `/rpc` relay and compares the result bit for bit with the local simulator. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI[Next.js app<br/>games · tournaments · store · studio]
+        SIM[tapecpu.ts<br/>gate-level netlist simulator]
+        VDP[display chip<br/>read-only renderer]
+        W[OKX Wallet / EIP-1193]
+        UI --> SIM --> VDP
+        UI --> W
+    end
+    subgraph Server[Render · Next.js route handlers]
+        RPC["/rpc relay (read-only)"]
+        MCP["/mcp/u/:key MCP server"]
+    end
+    subgraph XLayer[X Layer mainnet]
+        ARC[Tape6502Arcade]
+        STORE[Tape6502Cartridges]
+        CIR[TapeOut circuit #1<br/>6502 netlist]
+    end
+    WT[watchtower.mjs<br/>referee bot]
+    UI --> RPC --> XLayer
+    W -->|signed txs| ARC & STORE
+    ARC -->|proveStep → step| CIR
+    ARC -->|createTournamentFromStore| STORE
+    AI[Claude · ChatGPT · Cursor] --> MCP
+    WT --> ARC
+```
+
+- **Frontend:** Next.js 16 App Router, React 19, strict TypeScript, ethers v6. Pages are server-rendered with on-chain data and hydrate into the live console.
+- **Simulator:** `src/lib/engine/tapecpu.ts` evaluates the exact taped-out netlist, about 150k CPU cycles per second in a browser tab.
+- **Server:** stateless route handlers. `/rpc` relays read-only JSON-RPC to X Layer, and `/mcp` hosts the AI connector. MCP links are derived from the wallet address and `MCP_SECRET`, so no database is needed.
+- **Contracts:** Solidity (Foundry). Wallets sign every state change; the server never holds keys.
+
+## The chip
 
 | | |
 |---|---|
 | Source core | [Arlet/verilog-6502](https://github.com/Arlet/verilog-6502) (submodule `hw/verilog-6502`) |
-| Netlist | ~2,980 NAND + 143 LATCH, ~21.4 KB in TapeOut's on-chain format (`netlist/cpu.tape.json`) |
-| Interface | 12 inputs (reset, DI[0..7], IRQ, NMI, RDY), 25 outputs (AB[0..15], DO[0..7], WE). One `step` = one clock |
-| Verification | Passes Klaus Dormann's 6502 functional test (96M cycles) on the gate-level netlist |
+| Synthesis | Yosys + ABC to NAND and DFF (`hw/synth.ys`), then `tools/blif2tape.mjs` to TapeOut's netlist format |
+| Netlist | 2,978 NAND + 143 LATCH, about 21.4 KB on chain ([`netlist/cpu.tape.json`](netlist/cpu.tape.json)) |
+| Interface | 12 inputs (reset, `DI[0..7]`, IRQ, NMI, RDY), 25 outputs (`AB[0..15]`, `DO[0..7]`, WE). One `step` = one clock |
+| Verification | Passes [Klaus Dormann's 6502 functional test](https://github.com/Klaus2m5/6502_65C02_functional_tests) (96M cycles) on the gate-level netlist |
+| Tape-out cost (measured on a fork) | 0.1512 BEM (0.1 processor + 0.0312 transistors + 2 × 0.01 mint fee) and 0.0014 OKB (fee + 9.0M gas) |
 
-## Layout
-- `hw/` synthesis script (Yosys + ABC to NAND/DFF)
-- `tools/blif2tape.mjs` BLIF to TapeOut netlist bytes; `tools/tape2c.mjs` netlist to a C step function
-- `games/` cartridges in 6502 assembly (`console.inc` is the memory map): `snake.s` (NAND Snake), `rain.s` (Gate Rain), `fight.s` (NAND Fighter, you against a computer fighter that also runs on the chip; `node test/fight-bot.mjs`), `stack.s` (Gate Stack, falling blocks; `node test/stack-bot.mjs` plays it with a greedy bot)
-- **Make your own game:** see [DEVKIT.md](DEVKIT.md). `games/template.s` (Gem Dash) is the starter cartridge, `/studio` is the in-browser editor/assembler (`src/lib/engine/asm.ts`, byte-identical to ca65 on every cartridge), `tools/run-cart.mjs` runs a `.s`/`.bin` headless, and `/games/local` plays local `.bin`/`.s` files
-- `contracts/src/Tape6502Cartridges.sol` cartridge store: publish a ROM with price and supply, buy (85% developer / 15% platform), transfer; `Tape6502Arcade.createTournamentFromStore` runs a tournament on a published cartridge
-- `tools/card.html` source of the share image `public/assets/card.png`
-- `src/` the Next.js app (App Router, TypeScript): `app/` pages and route handlers, `lib/engine/` netlist simulator (`tapecpu.ts`), memory bus and replay (`console.ts`), assembler, display chip and on-chain cycle check, `lib/server/` the `/rpc` relay and the AI connector, `components/` the UI; static assets in `public/assets/`
-- `test/` native runners and the JS-vs-native cross-check
+## The console
 
-## Console memory map
-`$0200-$05FF` 32x32 screen (one byte per pixel, 16 colours) · `$0600-$060F` display chip (writing 1 to `$0600` switches to sprite mode: two fighter sprites, health, round and banner, drawn by `src/lib/engine/vdp.ts` at 256x256; it only reads memory, so verification is unaffected) · `$0900` cartridge entry · `$F0-$F3` seed · `$F8/$F9` score · `$FA` game over · `$FD` frame counter · `$FE` key press count · `$FF` last key
+| Address | Purpose |
+|---|---|
+| `$0200–$05FF` | 32×32 screen, one byte per pixel, 16 colours |
+| `$0600–$060F` | Display chip. Writing `1` to `$0600` switches to sprite mode (256×256, drawn by `src/lib/engine/vdp.ts`). It only reads memory, so verification is unaffected |
+| `$0900` | Cartridge entry point (up to 62,720 bytes) |
+| `$F0–$F3` | Seed |
+| `$F8/$F9` | Score |
+| `$FA` | Game-over flag |
+| `$FD` | Frame counter |
+| `$FE` / `$FF` | Key press count / last key |
 
-Runs are deterministic from (cartridge, seed, key events by cycle), so any score can be replayed and checked.
+Cartridges are written in 6502 assembly against [`games/console.inc`](games/console.inc). See [DEVKIT.md](DEVKIT.md) for the full guide and [`games/template.s`](games/template.s) (Gem Dash) for the starter cartridge.
 
-## Build and test
-Requires `pip install yowasp-yosys`, `cc65`, `gcc`, Node 18+.
+## Build with an AI agent (MCP)
 
+Connect a wallet in **Studio → Build with an AI agent** to get a personal Streamable HTTP endpoint at `https://tape6502.leofranklin.me/mcp/u/<key>`. Add it to Claude, ChatGPT, Claude Code or Cursor.
+
+| Tool | What it does |
+|---|---|
+| `get_devkit` | Memory map, input, display chip modes, rules for verifiable scores, and the starter cartridge |
+| `assemble` | Assembles 6502 source (ca65-compatible) and returns the size or errors with line numbers |
+| `run_cartridge` | Runs the cartridge on the gate-level chip and returns the score, game-over flag and a PNG of the screen |
+| `publish_cartridge` | Sends the game to the developer's Studio as a draft. Nothing is listed until the developer signs with their own wallet |
+
+A `SKILL.md` agent skill and [`/llms.txt`](https://tape6502.leofranklin.me/llms.txt) are also provided.
+
+## Getting started
+
+**Prerequisites:** Node 18+. To rebuild the chip and cartridges: `pip install yowasp-yosys`, `cc65`, `gcc` and [Foundry](https://getfoundry.sh).
+
+```bash
+git clone --recurse-submodules https://github.com/LeoFranklin015/tape6502.git
+cd tape6502
+npm ci
+npm run dev                 # http://localhost:3000, reads X Layer mainnet through /rpc
 ```
+
+The netlist, cartridge binaries and ABIs are committed under `public/assets/`, so the app runs without the hardware toolchain. To rebuild everything from the Verilog:
+
+```bash
 git submodule update --init
-make all          # synthesize, build netlist, build cartridges, copy web assets
-make test         # browser vs native simulator, in-browser assembler vs ca65, template bot
-make test-klaus   # full 6502 functional test on the netlist (~2 min)
-npm ci && npm run build && npm start   # production site on :3000 (npm run dev for development)
+make all                    # synthesize, build netlist, assemble cartridges, build contracts, copy web assets
+npm run build && npm start  # production server (honours PORT)
 ```
 
-## Tape-out
-`tools/tapeout.sh` creates the processor, mints the NAND/LATCH it needs and tapes out the netlist (writes `public/assets/chain.json`).
-Measured on a local fork of X Layer mainnet: 0.1512 BEM (0.1 processor + 0.0312 transistors + 2 x 0.01 mint fee) and 0.0014 OKB (tape-out fee + 9.0M gas).
+### Environment
 
-```
-anvil --fork-url https://rpc.xlayer.tech --chain-id 196   # local mainnet fork
-RPC=http://localhost:8545 CHAIN_RPC=/rpc PRIVATE_KEY=... tools/tapeout.sh
-RPC_URL=http://localhost:8545 npm start                    # site with /rpc proxied to the fork
-make test-chain
-```
+| Variable | Default | Purpose |
+|---|---|---|
+| `RPC_URL` | `https://rpc.xlayer.tech` | Upstream for the `/rpc` relay |
+| `PUBLIC_URL` | — | Absolute URL for share links and X cards |
+| `MCP_SECRET` | — | Derives per-wallet MCP links |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | — | Optional: keep queued MCP drafts across restarts |
 
-The chain.json format is `{ "rpc": "https://rpc.xlayer.tech", "circuits": "<circuits contract>", "circuitId": <id> }` in `public/assets/chain.json` to enable the on-chain cycle check.
+### Deploy
 
-## Verified tournaments (`contracts/src/Tape6502Arcade.sol`)
-Scores are optimistic claims that the chip itself settles:
-1. `enter` gives each run a seed taken from the chain, so nobody can pick a seed in advance.
-2. `claim` posts the score, the key events, a hash of the final machine (CPU state, cycle, inputs, Merkle root of the 64 KB memory) and a Merkle proof of the score bytes, plus a bond.
-3. During the challenge window anyone can `challenge` with an equal bond. The claimant posts mid-point machine hashes and the challenger agrees or disagrees (`postMid`/`pickSide`), halving the range each round (about 20 rounds for a 1M-cycle game).
-4. When one cycle is left, `proveStep` executes it with the taped-out circuit's `step` (about 7.2M gas) and checks the memory read and write against the Merkle root. Whoever was wrong loses the bond; a player who stops answering loses on `timeout`.
-5. `finalize` pays the best unrejected score (minus a 5% platform fee) into `credit`, and `withdraw` pays it out.
+[`render.yaml`](render.yaml) deploys the app to Render (`npm ci && npm run build`, then `npm start`).
 
-`tools/watchtower.mjs` is the referee: it replays every claim gate by gate, challenges wrong ones and plays the dispute.
+### Run on a local fork
 
-```
-cd contracts && forge build && cd ..
-make test-arcade                                # tournament, honest + cheating claims, two disputes, payout (fork)
-WINDOW=120 TURN=60 node tools/deploy-arcade.mjs # deploy + open a tournament, updates chain.json
-tools/fork-demo.sh                              # site (:8080, after npm run build) with demo wallets + referee + "Send a cheater"
+```bash
+anvil --fork-url https://rpc.xlayer.tech --chain-id 196                      # local X Layer fork
+RPC=http://localhost:8545 CHAIN_RPC=/rpc PRIVATE_KEY=... tools/tapeout.sh     # tape out the CPU
+WINDOW=120 TURN=60 node tools/deploy-arcade.mjs                                # deploy arcade + open a tournament
+RPC_URL=http://localhost:8545 npm start                                        # site proxied to the fork
+tools/fork-demo.sh                                                             # demo wallets, referee bot, "Send a cheater"
 ```
 
-Measured on the fork: claim about 2.0M gas, final one-cycle step about 7.2M gas.
+## Testing and verification
 
-## Hosting
+| Command | What it checks |
+|---|---|
+| `make test` | Browser simulator vs native C simulator, in-browser assembler vs ca65 on every cartridge, gameplay bots for every cartridge, two-player and board modes, and the MCP server |
+| `make test-klaus` | Klaus Dormann's full 6502 functional test on the gate-level netlist (96M cycles, about 2 min) |
+| `make test-chain` | Asks the taped-out circuit to compute cycles and compares them bit for bit with the simulator |
+| `make test-arcade` | End to end on a fork: tournament, honest and cheating claims, two disputes settled by one on-chain cycle, payout, plus the store |
+| `npm run lint` / `npm run typecheck` | ESLint and `tsc --noEmit` |
 
-`npm start` (`next start`, honours `PORT`) serves the site; route handlers relay read-only `/rpc` calls to `RPC_URL` (X Layer by default, one upstream request per batch item) and host the AI connector at `/mcp`. `render.yaml` deploys it on Render (`npm ci && npm run build`, then `npm start`). MCP links are derived from the wallet address and `MCP_SECRET`, so they need no storage; set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep queued drafts across restarts (otherwise they live in `MCP_STATE`, a local file).
+Results from a mainnet-fork run: the TapeOut circuit matches the browser at 12 points of a game, a faked score (claimed 52, real 2) is rejected on chain, and an honest score survives a wrongful challenge and is paid out.
 
-## Sharing and embeds
-Routes: `/` landing, `/games` and `/games/<id>` (player, controls, tournaments), `/tournaments` and `/tournaments/<id>` (entry, score claims, disputes), `/store` and `/store/<id>` (on-chain cartridges), `/studio`, and `/embed/<id>`, a compact player sized for a 480x640 iframe and X player cards. Old links (`/play.html?cart=fight`, `/studio.html`, `/embed.html?cart=fight`) redirect permanently. Set `PUBLIC_URL=https://...` so share and card tags use absolute URLs. After a game, "Share score on X" opens a prefilled post linking back to the game page.
+## Repository layout
+
+```
+contracts/src/       Tape6502Arcade.sol (tournaments, disputes, prizes) · Tape6502Cartridges.sol (store)
+hw/                  Yosys synthesis script and the verilog-6502 submodule
+netlist/             cpu.tape.json, the netlist taped out on X Layer
+games/               13 cartridges in 6502 assembly + console.inc memory map
+src/app/             Next.js pages and route handlers (/rpc, /mcp, /llms.txt, /embed)
+src/lib/engine/      netlist simulator, console bus and replay, assembler, display chip, on-chain cycle check
+src/lib/server/      RPC relay, chain reads, MCP server
+src/components/      UI: Pocket, player, tournaments, store, studio
+tools/               blif2tape, tape2c, tape-out and deploy scripts, watchtower referee
+test/                native runners, cross-checks, gameplay bots, end-to-end fork tests
+```
+
+## Business model
+
+| Who | Value | Revenue |
+|---|---|---|
+| **Players** | Win OKB on skill in tournaments that bots can't steal | Free entry, gas only |
+| **Sponsors** | Bot-free prize cups and quests to promote a game or community | 5% platform fee on prize pools |
+| **Developers** | Publish games to an on-chain store from Studio or an AI agent | 85% of each sale to the developer, 15% to the platform |
+
+## Roadmap
+
+- Seasonal leaderboards and recurring sponsored cups with X Layer ecosystem partners
+- Larger cartridges and richer display-chip modes on the same taped-out CPU
+- Hosted referee network so every tournament has independent watchtowers
+- Bringing the same verify-by-cycle model to other circuits beyond the 6502
+
+---
+
+<p align="center">
+  <img src="docs/img/icon.svg" alt="" width="48"><br>
+  <sub>Built for the OKX X Layer Build X Series · TapeOut Accelerate</sub>
+</p>
