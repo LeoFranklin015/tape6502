@@ -35,6 +35,7 @@
 - [What it does](#what-it-does)
 - [How a score is proven](#how-a-score-is-proven)
 - [Deployed on X Layer mainnet](#deployed-on-x-layer-mainnet)
+  - [A real rejected cheat on mainnet](#a-real-rejected-cheat-on-mainnet)
 - [How it uses TapeOut](#how-it-uses-tapeout)
 - [Architecture](#architecture)
 - [The chip](#the-chip)
@@ -148,6 +149,41 @@ Chain ID `196`. All addresses link to OKLink.
 | Tape-out transaction | [`0xf1a0229c…4402e56`](https://www.oklink.com/x-layer/tx/0xf1a0229cef3e793ba33764f205caf08416684225edb65660614957f5c4402e56) |
 
 The app reads these from [`public/assets/chain.json`](public/assets/chain.json).
+
+### A real rejected cheat on mainnet
+
+Every step of the protocol has run on X Layer mainnet. In the **Snake Referee Cup** (tournament #2), a scripted cheater played Snake to a real score of **2** and then claimed **52** by patching the score bytes in its final machine state. A second wallet challenged the claim. The two sides then bisected the 655,361-cycle run in 20 rounds of `postMid` / `pickSide` until one cycle was left, and `proveStep` made TapeOut circuit #1 execute cycle 655,360 on chain. The circuit's result did not match the cheater's hash, so the claim was rejected (`StepExecuted.claimantRight = false`, `DisputeResolved.claimValid = false`) and the cheater's bond went to the challenger.
+
+| Step | Call | Event(s) | Gas | Transaction |
+|---|---|---|---|---|
+| Buy the Snake cartridge (free) | `buy` | `Bought`, `Transfer` | 62,304 | [`0xaaebe39d…c988`](https://www.oklink.com/x-layer/tx/0xaaebe39dab3402fcf807efbf50a31a317abc63fe588e477efc30d1023c88c988) |
+| Create the Snake Referee Cup | `createTournamentFromStore` | `TournamentCreated` | 568,085 | [`0x9129d420…5a4b`](https://www.oklink.com/x-layer/tx/0x9129d420a968d778e79401d37e1f3c08efc4738d6fa9abdfa95e227d5b885a4b) |
+| Cheater enters | `enter` | `Entered` | 103,225 | [`0x76c00915…44cf`](https://www.oklink.com/x-layer/tx/0x76c00915d875234bdb42831cef238a4e84a2230f1d246850511825cb2fd644cf) |
+| Cheater claims 52 (real score 2) | `claim` | `Claimed` | 2,033,241 | [`0xb8f42eb5…a13a`](https://www.oklink.com/x-layer/tx/0xb8f42eb5caf1265d90c0a2e76176f8d8b6f53eb22cc110e296150c996488a13a) |
+| Challenger disputes it | `challenge` | `Challenged` | 159,205 | [`0xd6079650…e5e5`](https://www.oklink.com/x-layer/tx/0xd6079650a81d35fc42b9ce2604e29181e987e58104737f679a767f39cc58e5e5) |
+| Bisection round 1: range [0, 655,361] | `postMid` | `MidPosted` | 71,322 | [`0x6a702848…cc93`](https://www.oklink.com/x-layer/tx/0x6a702848e43a9773f1a989b64e36cffd6de0eee8ccfe8ad7d263945dc5afcc93) |
+| Challenger answers round 1 | `pickSide` | `SidePicked` | 60,069 | [`0x082ef823…dfcd`](https://www.oklink.com/x-layer/tx/0x082ef8230f5689b271d78a6170f599afb884adf19b2c922c82b89ddfaaacdfcd) |
+| … 18 more rounds … | `postMid` / `pickSide` | | ~54k / ~60k each | [Arcade contract](https://www.oklink.com/x-layer/address/0x852dd106E3c8e8e64c55F31CB52426cf5863896a) |
+| Bisection round 20: range [655,359, 655,361] | `postMid` | `MidPosted` | 54,222 | [`0x1fa0d73f…ba9b`](https://www.oklink.com/x-layer/tx/0x1fa0d73f4ea44ebf64325a879fa58e8b3bd7e4c65a37678379cbd93dfb63ba9b) |
+| Challenger answers round 20: one cycle left | `pickSide` | `SidePicked` | 60,058 | [`0x911fcd43…e271`](https://www.oklink.com/x-layer/tx/0x911fcd43665beb6dcc607298f80bee5abd49d6b91a021318014bdbc2f3b3e271) |
+| **TapeOut circuit runs cycle 655,360; claim rejected** | `proveStep` | `StepExecuted`, `DisputeResolved` | 7,240,707 | [`0xf3b4fa40…a298`](https://www.oklink.com/x-layer/tx/0xf3b4fa4047b06d0cc92d4e0d93f8508d20a2b55daf317d5ab8720780056ca298) |
+| Finalize the Referee Cup: no valid score, so the cup closes with no winner | `finalize` | `Finalized` | 63,527 | [`0x08ac1016…b4b2`](https://www.oklink.com/x-layer/tx/0x08ac1016c492c52cb37219fa62928225f986e8c775af55de8217a5fb9adfb4b2) |
+| Challenger withdraws the cheater's bond plus its own | `withdraw` | | 28,540 | [`0xf29a141a…026a`](https://www.oklink.com/x-layer/tx/0xf29a141a86e95423003085f80260242609f26ea5c80f8c127d5b7ff1dbf5026a) |
+
+This cup used a 1-wei bond so the whole dispute could run cheaply. The flow is the same at any bond size.
+
+### Other mainnet transactions
+
+| Step | Call | Transaction |
+|---|---|---|
+| Tape out the 6502 as circuit #1 | TapeOut factory | [`0xf1a0229c…2e56`](https://www.oklink.com/x-layer/tx/0xf1a0229cef3e793ba33764f205caf08416684225edb65660614957f5c4402e56) |
+| Publish a cartridge (14 published) | `publish` | [`0xd70a151a…8232`](https://www.oklink.com/x-layer/tx/0xd70a151ac881838b65e31e3b3149d23608d2f83272916319af0cd3490b778232) |
+| Create NAND Fighter Cup #1 | `createTournamentFromStore` | [`0xac6cdd30…f28c`](https://www.oklink.com/x-layer/tx/0xac6cdd30993de25f7f94c4920cd69b15282e8ab212bffb16ab76b5f145d5f28c) |
+| Create Demo Cup from a store cartridge | `createTournamentFromStore` | [`0x4a55895e…8bf5`](https://www.oklink.com/x-layer/tx/0x4a55895e1134fabb7ce7dcc516fb4e17a6617fb3e2860ba661599ebcd8778bf5) |
+| Enter Cup #1 | `enter` | [`0x609b34a0…1abc4`](https://www.oklink.com/x-layer/tx/0x609b34a018f0039a3bb94f0b51b3087baeb283d79ce9d9c70031f63ace51abc4) |
+| Claim a score in Cup #1 with a 0.0002 OKB bond | `claim` | [`0x7414e8ce…66e3`](https://www.oklink.com/x-layer/tx/0x7414e8ce70e346fc552786df3723b36f75bf37242bda0f832a3129c0171966e3) |
+| Finalize Demo Cup | `finalize` | [`0xd2e9e4f6…f46e`](https://www.oklink.com/x-layer/tx/0xd2e9e4f697bc500e3b635f1d092f0d4804cca8b353be485a35bee561856bf46e) |
+| Withdraw credit | `withdraw` | [`0xe1216c8e…03aa`](https://www.oklink.com/x-layer/tx/0xe1216c8ed733f3517a0d1166d78befa3d6bd68ef331ffa6b1d5b9d18c98503aa) |
 
 ## How it uses TapeOut
 
